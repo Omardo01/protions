@@ -1,8 +1,73 @@
 @import "tailwindcss";
 
+/* ── Light mode tokens ── */
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  --surface: #ffffff;
+  --surface-raised: #f8f9fb;
+  --surface-border: rgba(0, 0, 0, 0.06);
+  --surface-hover: rgba(0, 0, 0, 0.04);
+
+  --sidebar-bg: rgba(250, 250, 250, 0.9);
+  --sidebar-border: rgba(0, 0, 0, 0.04);
+  --topbar-bg: rgba(255, 255, 255, 0.85);
+  --topbar-border: rgba(0, 0, 0, 0.06);
+
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+  --text-placeholder: #d1d5db;
+
+  --input-bg: #ffffff;
+  --input-border: #e5e7eb;
+  --input-focus: #d1d5db;
+
+  --card-bg: #ffffff;
+  --card-border: rgba(0, 0, 0, 0.06);
+  --card-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.06);
+  --card-hover-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.1);
+
+  --badge-bg: #f3f4f6;
+  --badge-text: #6b7280;
+
+  --divider: rgba(0, 0, 0, 0.06);
+}
+
+/* ── Dark mode tokens ── */
+.dark {
+  --background: #0e0f13;
+  --foreground: #f0f1f5;
+
+  --surface: #161820;
+  --surface-raised: #1c1e28;
+  --surface-border: rgba(255, 255, 255, 0.07);
+  --surface-hover: rgba(255, 255, 255, 0.05);
+
+  --sidebar-bg: rgba(17, 18, 24, 0.95);
+  --sidebar-border: rgba(255, 255, 255, 0.05);
+  --topbar-bg: rgba(14, 15, 19, 0.85);
+  --topbar-border: rgba(255, 255, 255, 0.06);
+
+  --text-primary: #f0f1f5;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  --text-placeholder: #4b5563;
+
+  --input-bg: #1c1e28;
+  --input-border: rgba(255, 255, 255, 0.1);
+  --input-focus: rgba(255, 255, 255, 0.15);
+
+  --card-bg: #1c1e28;
+  --card-border: rgba(255, 255, 255, 0.07);
+  --card-shadow: 0 2px 12px -4px rgba(0, 0, 0, 0.5);
+  --card-hover-shadow: 0 6px 24px -6px rgba(0, 0, 0, 0.7);
+
+  --badge-bg: rgba(255, 255, 255, 0.08);
+  --badge-text: #9ca3af;
+
+  --divider: rgba(255, 255, 255, 0.07);
 }
 
 @theme inline {
@@ -12,15 +77,71 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* ── Clean card ── */
+.clean-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background 0.3s ease;
+}
+
+.clean-card:hover {
+  box-shadow: var(--card-hover-shadow);
+}
+
+/* ── Clean sidebar ── */
+.clean-sidebar {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  transition: background 0.3s ease;
+}
+
+/* ── Clean topbar ── */
+.clean-topbar {
+  background: var(--topbar-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--topbar-border);
+  transition: background 0.3s ease;
+}
+
+/* ── App gradient background ── */
+.app-gradient-bg {
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(66, 126, 199, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(96, 165, 250, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(66, 126, 199, 0.04) 0%, transparent 50%),
+    linear-gradient(180deg, #f8f9fb 0%, #f5f6f8 50%, #f8f9fb 100%);
+  transition: background 0.3s ease;
+}
+
+.dark .app-gradient-bg {
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(66, 126, 199, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(96, 165, 250, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(66, 126, 199, 0.05) 0%, transparent 50%),
+    linear-gradient(180deg, #0e0f13 0%, #111218 50%, #0e0f13 100%);
+}
+
+/* ── Scrollbar subtle (dark) ── */
+.dark ::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
