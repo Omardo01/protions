@@ -18,49 +18,88 @@ Plataforma de gestión de proyectos, estudios y tareas. UI en español.
 src/
 ├── app/
 │   ├── layout.tsx                    # Root layout con ThemeProvider + DarkModeProvider
-│   ├── page.tsx                      # Landing page (marketing)
+│   ├── page.tsx                      # Landing page (composición de componentes de landing/)
 │   ├── globals.css                   # Tailwind v4 + CSS variables (light/dark) + clases custom
 │   ├── app/page.tsx                  # Dashboard (renderiza AppShell)
-│   ├── funcionalidades/page.tsx      # Página de funcionalidades con filtros por categoría
-│   └── documentacion/page.tsx        # Documentación con sidebar, TOC y artículos de uso
+│   ├── admin/page.tsx                # Panel de administración
+│   ├── funcionalidades/page.tsx      # Página de funcionalidades (usa MarketingHeader + FeatureRow)
+│   └── documentacion/page.tsx        # Documentación (usa MarketingHeader + DocRenderer)
 ├── components/
 │   ├── app/                          # Componentes del dashboard
 │   │   ├── app-shell.tsx             # Contenedor principal, maneja estado global y vistas
-│   │   ├── sidebar.tsx               # Sidebar colapsable + panel de Configuración (dark mode)
-│   │   │                             #   → logo "Protions" linkea a /
-│   │   │                             #   → "Inicio" llama onGoHome (primer proyecto + kanban)
-│   │   │                             #   → colapsado: íconos de Dashboard, Calendario, Horario, Ajustes
-│   │   │                             #   → SettingsPanel: posición bottom-full (expandido) o left-full (colapsado)
+│   │   ├── sidebar.tsx               # Sidebar colapsable (importa sub-componentes de sidebar/)
+│   │   ├── sidebar/
+│   │   │   ├── settings-panel.tsx    # Panel de configuración (Claro/Oscuro/Sistema)
+│   │   │   ├── sidebar-link.tsx      # Botón de nav reutilizable con icono y badge
+│   │   │   └── collapsed-icon-btn.tsx # Botón icónico con tooltip para sidebar colapsado
 │   │   ├── topbar.tsx                # Barra superior con búsqueda, dark-aware
 │   │   ├── dashboard-view.tsx        # Vista analytics (85% scale) — estadísticas y resumen
 │   │   ├── table-view.tsx            # Vista de tabla con sorting/filtros
-│   │   ├── calendar-view.tsx         # Calendario semanal + mini calendario mensual
+│   │   ├── calendar-view.tsx         # Calendario semanal (importa sub-componentes de calendar/)
+│   │   ├── calendar/
+│   │   │   ├── calendar-helpers.ts   # Constantes, tipos y utilidades del calendario
+│   │   │   ├── task-card.tsx         # Tarjeta de tarea del panel izquierdo
+│   │   │   └── event-card.tsx        # Tarjeta de evento del panel izquierdo
 │   │   ├── schedule-view.tsx         # Horario semanal por materias
-│   │   ├── notes-view.tsx            # Vista de apuntes con CRUD, categorías, tags, colores, pin
-│   │   │                             #   → NoteCard dark: bg #1c1e28 + borde izquierdo de color
-│   │   │                             #   → NoteEditor dark: bg #1c1e28 (override del color de la nota)
+│   │   ├── notes-view.tsx            # Vista de apuntes (importa sub-componentes de notes/)
+│   │   ├── notes/
+│   │   │   ├── note-helpers.ts       # CATEGORY_ICONS y formatDate
+│   │   │   ├── note-editor.tsx       # Modal de crear/editar nota
+│   │   │   └── note-card.tsx         # Tarjeta preview de nota
 │   │   ├── note-export.tsx           # Modal de exportación PNG/PDF con 4 temas visuales
+│   │   ├── note-attachments.tsx      # Componente de adjuntos de notas
+│   │   ├── note-templates.tsx        # Plantillas de notas
+│   │   ├── profile-view.tsx          # Vista de perfil de usuario
 │   │   ├── study-mode.tsx            # Widget flotante Pomodoro con anillo animado SVG
 │   │   ├── new-project-dialog.tsx    # Crear proyecto (emoji picker + nombre)
 │   │   ├── new-task-dialog.tsx       # Crear tarea (prioridad, asignado, fecha, columna)
 │   │   ├── new-event-dialog.tsx      # Crear evento de calendario
 │   │   ├── new-schedule-block-dialog.tsx # Crear bloque de horario
 │   │   └── kanban/
-│   │       ├── kanban-board.tsx        # Board DnD principal
-│   │       ├── kanban-column.tsx       # Columna del Kanban (dark-aware)
-│   │       ├── kanban-card.tsx         # Tarjeta de tarea (dark-aware)
+│   │       ├── kanban-board.tsx       # Board DnD principal
+│   │       ├── kanban-column.tsx      # Columna del Kanban (dark-aware)
+│   │       ├── kanban-card.tsx        # Tarjeta de tarea (dark-aware)
 │   │       ├── kanban-card-overlay.tsx # Overlay durante drag
-│   │       ├── task-dialog.tsx         # Diálogo de tarea v1
-│   │       └── task-dialog-v2.tsx      # Diálogo de tarea v2 (swipeable)
+│   │       ├── task-dialog.tsx        # Diálogo de tarea v1
+│   │       └── task-dialog-v2.tsx     # Diálogo de tarea v2 (swipeable)
+│   ├── admin/                        # Componentes del panel de administración
+│   │   ├── admin-shell.tsx           # Shell del admin
+│   │   ├── admin-sidebar.tsx         # Sidebar del admin
+│   │   ├── admin-topbar.tsx          # Topbar del admin
+│   │   └── admin-dashboard-view.tsx  # Dashboard del admin
+│   ├── auth/
+│   │   └── auth-modal.tsx            # Modal de autenticación
+│   ├── landing/                      # Componentes de la landing page (/)
+│   │   ├── landing-data.ts           # Datos estáticos (NAV_ITEMS, features, moreFeatures, etc.)
+│   │   ├── header.tsx                # Header sticky con nav, dark toggle, botón "Entrar"
+│   │   ├── hero.tsx                  # Sección hero con título y CTA
+│   │   ├── feature-card.tsx          # FeatureCard + FeaturesSection (3 cards principales)
+│   │   ├── more-features.tsx         # MoreFeatureCard + MoreFeatures (grid 6 cards)
+│   │   ├── cta-section.tsx           # Sección CTA con dos botones
+│   │   ├── footer.tsx                # Footer con logo, links, copyright
+│   │   ├── pricing-section.tsx       # PricingSection (disponible, no renderizada aún)
+│   │   ├── docs-section.tsx          # DocsSection (disponible, no renderizada aún)
+│   │   └── faq-section.tsx           # FAQSection (disponible, no renderizada aún)
+│   ├── docs/                         # Componentes de la página de documentación
+│   │   ├── doc-data.ts               # sidebarSections, DocBlock type, docBlocks (contenido)
+│   │   └── doc-renderer.tsx          # DocRenderer (renderiza bloques tipados)
+│   ├── funcionalidades/              # Componentes de la página de funcionalidades
+│   │   ├── features-data.ts          # categories, FeatureItem type, features (12 funciones)
+│   │   └── feature-row.tsx           # FeatureRow (fila alterna texto/visual)
+│   ├── shared/                       # Componentes compartidos entre páginas
+│   │   └── marketing-header.tsx      # Header reutilizable para funcionalidades y documentación
 │   ├── theme/
 │   │   ├── theme-provider.tsx        # React Context para color de acento (Ocean)
-│   │   ├── dark-mode-provider.tsx    # React Context para dark mode (aplica clase `dark` al HTML)
-│   │   └── color-toggle.tsx          # Selector de tema
+│   │   ├── dark-mode-provider.tsx    # React Context para dark mode (localStorage + prefers-color-scheme)
+│   │   ├── color-toggle.tsx          # Selector de tema
+│   │   └── user-provider.tsx         # Context de usuario
 │   └── magicui/
 │       └── blur-fade.tsx             # Componente de animación
 └── lib/
     ├── theme.ts            # Definición de temas (solo "Ocean", #427EC7)
     ├── sample-data.ts      # Datos mock: proyectos, tareas, eventos, horario, apuntes
+    ├── admin-data.ts       # Datos mock del panel de administración
+    ├── types.ts            # Tipos compartidos
     └── utils.ts            # cn() utility
 ```
 

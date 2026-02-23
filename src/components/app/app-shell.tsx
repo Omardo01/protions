@@ -15,9 +15,9 @@ import { NewEventDialog } from "./new-event-dialog";
 import { ScheduleView } from "./schedule-view";
 import { NewScheduleBlockDialog } from "./new-schedule-block-dialog";
 import { NotesView } from "./notes-view";
+import { ProfileView } from "./profile-view";
 import { StudyMode } from "./study-mode";
-
-type ViewType = "kanban" | "dashboard" | "table" | "calendar" | "schedule" | "notes";
+import type { ViewType } from "@/lib/types";
 
 export function AppShell() {
   const [projects, setProjects] = useState(sampleProjects);
@@ -114,7 +114,7 @@ export function AppShell() {
           onSelectProject={(id) => {
             setActiveProjectId(id);
             setSearchQuery("");
-            if (activeView === "dashboard" || activeView === "calendar" || activeView === "schedule" || activeView === "notes") setActiveView("kanban");
+            if (activeView === "dashboard" || activeView === "calendar" || activeView === "schedule" || activeView === "notes" || activeView === "profile") setActiveView("kanban");
             setMobileMenuOpen(false);
           }}
           collapsed={sidebarCollapsed}
@@ -145,7 +145,9 @@ export function AppShell() {
         />
 
         <main className="flex-1 overflow-auto lg:overflow-hidden">
-          {activeView === "dashboard" ? (
+          {activeView === "profile" ? (
+            <ProfileView />
+          ) : activeView === "dashboard" ? (
             <div
               className="h-full"
               style={{

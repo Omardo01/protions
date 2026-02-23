@@ -11,147 +11,23 @@ import {
   ChevronsLeft,
   Home,
   CalendarDays,
-  Bell,
   BarChart3,
   Clock,
   NotebookPen,
-  Moon,
-  Sun,
-  X,
-  Palette,
-  Monitor,
+  Sparkles,
+  ArrowUpRight,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
+import { useUser } from "@/components/theme/user-provider";
 import type { Project } from "@/lib/sample-data";
+import type { ViewType } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { SettingsPanel } from "./sidebar/settings-panel";
+import { SidebarLink } from "./sidebar/sidebar-link";
+import { CollapsedIconBtn } from "./sidebar/collapsed-icon-btn";
 
-/* ── Settings panel ── */
-function SettingsPanel({ onClose, collapsed }: { onClose: () => void; collapsed?: boolean }) {
-  const t = useTheme();
-  const { dark, set } = useDarkMode();
-
-  const modes = [
-    { id: "light", label: "Claro", icon: Sun },
-    { id: "dark",  label: "Oscuro", icon: Moon },
-    { id: "system", label: "Sistema", icon: Monitor },
-  ] as const;
-
-  const [selectedMode, setSelectedMode] = useState<"light" | "dark" | "system">(
-    dark ? "dark" : "light"
-  );
-
-  function handleMode(m: "light" | "dark" | "system") {
-    setSelectedMode(m);
-    if (m === "dark") set(true);
-    else if (m === "light") set(false);
-    else {
-      // system preference
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      set(prefersDark);
-    }
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.96 }}
-      transition={{ duration: 0.18, ease: [0.4, 0, 0.2, 1] }}
-      className={cn(
-        "absolute z-50 rounded-2xl border shadow-2xl p-4",
-        collapsed
-          ? "bottom-0 left-full ml-2 w-56"
-          : "bottom-full left-3 right-3 mb-2",
-        dark
-          ? "bg-[#1c1e28] border-white/10 text-white"
-          : "bg-white border-gray-100 text-gray-900"
-      )}
-      style={{ boxShadow: dark ? "0 16px 40px -8px rgba(0,0,0,0.7)" : "0 16px 40px -8px rgba(0,0,0,0.15)" }}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Palette className={cn("h-3.5 w-3.5", dark ? "text-white/50" : "text-gray-400")} />
-          <span className={cn("text-[12px] font-semibold", dark ? "text-white/80" : "text-gray-700")}>
-            Configuración
-          </span>
-        </div>
-        <button
-          onClick={onClose}
-          className={cn(
-            "flex h-5 w-5 items-center justify-center rounded-full transition-all",
-            dark ? "text-white/40 hover:bg-white/10 hover:text-white/80" : "text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-          )}
-        >
-          <X className="h-3 w-3" />
-        </button>
-      </div>
-
-      {/* Appearance */}
-      <p className={cn("mb-2 text-[10px] font-semibold uppercase tracking-widest", dark ? "text-white/30" : "text-gray-400")}>
-        Apariencia
-      </p>
-      <div className="grid grid-cols-3 gap-1.5">
-        {modes.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => handleMode(id)}
-            className={cn(
-              "flex flex-col items-center gap-1.5 rounded-xl p-2.5 text-[11px] font-medium transition-all",
-              selectedMode === id
-                ? "text-white shadow-sm"
-                : dark
-                  ? "bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/80"
-                  : "bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-            )}
-            style={selectedMode === id ? { backgroundColor: t.primary, boxShadow: `0 4px 12px -2px ${t.primary}50` } : undefined}
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Divider */}
-      <div className={cn("my-3 border-t", dark ? "border-white/8" : "border-gray-100")} />
-
-      {/* Quick toggle */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {dark ? (
-            <Moon className="h-3.5 w-3.5 text-indigo-400" />
-          ) : (
-            <Sun className="h-3.5 w-3.5 text-amber-400" />
-          )}
-          <span className={cn("text-[12px]", dark ? "text-white/70" : "text-gray-600")}>
-            Modo oscuro
-          </span>
-        </div>
-        {/* Toggle switch */}
-        <button
-          onClick={() => handleMode(dark ? "light" : "dark")}
-          className={cn(
-            "relative h-5 w-9 rounded-full transition-all duration-300",
-            dark ? "bg-indigo-500" : "bg-gray-200"
-          )}
-        >
-          <motion.div
-            layout
-            transition={{ type: "spring", stiffness: 500, damping: 35 }}
-            className="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm"
-            style={{ left: dark ? "calc(100% - 18px)" : "2px" }}
-          />
-        </button>
-      </div>
-    </motion.div>
-  );
-}
-
-/* ══════════════════════════════════════════
-   Sidebar
-══════════════════════════════════════════ */
 export function Sidebar({
   projects,
   activeProjectId,
@@ -168,13 +44,14 @@ export function Sidebar({
   onSelectProject: (id: string) => void;
   collapsed: boolean;
   onToggle: () => void;
-  activeView?: "kanban" | "dashboard" | "table" | "calendar" | "schedule" | "notes";
-  onViewChange?: (view: "kanban" | "dashboard" | "table" | "calendar" | "schedule" | "notes") => void;
+  activeView?: ViewType;
+  onViewChange?: (view: ViewType) => void;
   onNewProject?: () => void;
   onGoHome?: () => void;
 }) {
   const t = useTheme();
   const { dark } = useDarkMode();
+  const { user } = useUser();
   const [filter, setFilter] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -184,7 +61,6 @@ export function Sidebar({
       )
     : projects;
 
-  const activeProject = projects.find((p) => p.id === activeProjectId);
   const taskCount = (p: Project) => p.tasks.filter((t) => t.columnId !== "done").length;
 
   return (
@@ -282,7 +158,6 @@ export function Sidebar({
             accentColor="#8b5cf6"
             dark={dark}
           />
-          <SidebarLink icon={Search} label="Buscar" subtle dark={dark} />
         </div>
       )}
 
@@ -455,6 +330,63 @@ export function Sidebar({
         </div>
       )}
 
+      {/* ── Future features banner ── */}
+      {!collapsed ? (
+        <div className="px-3 pb-2">
+          <Link
+            href="/funcionalidades"
+            className={cn(
+              "group/banner flex items-center gap-3 rounded-2xl border p-3 transition-all hover:shadow-md",
+              dark
+                ? "border-amber-500/15 bg-amber-500/5 hover:border-amber-500/25 hover:bg-amber-500/10"
+                : "border-amber-200/80 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50"
+            )}
+          >
+            <div
+              className={cn(
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl",
+                dark ? "bg-amber-500/15" : "bg-amber-100"
+              )}
+            >
+              <Sparkles className={cn("h-3.5 w-3.5", dark ? "text-amber-400" : "text-amber-600")} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className={cn("text-[12px] font-semibold leading-tight", dark ? "text-amber-300" : "text-amber-700")}>
+                Funciones futuras
+              </p>
+              <p className={cn("mt-0.5 text-[10px] leading-tight", dark ? "text-amber-400/50" : "text-amber-600/60")}>
+                IA y control desde WhatsApp
+              </p>
+            </div>
+            <ArrowUpRight className={cn(
+              "h-3.5 w-3.5 shrink-0 transition-transform group-hover/banner:translate-x-0.5 group-hover/banner:-translate-y-0.5",
+              dark ? "text-amber-400/40" : "text-amber-500/50"
+            )} />
+          </Link>
+        </div>
+      ) : (
+        <div className="flex justify-center pb-2">
+          <Link
+            href="/funcionalidades"
+            className={cn(
+              "group/banner relative flex h-10 w-10 items-center justify-center rounded-2xl transition-all hover:shadow-md",
+              dark
+                ? "bg-amber-500/10 hover:bg-amber-500/20"
+                : "bg-amber-50 hover:bg-amber-100"
+            )}
+            title="Funciones futuras"
+          >
+            <Sparkles className={cn("h-4 w-4", dark ? "text-amber-400" : "text-amber-600")} />
+            <span className={cn(
+              "pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-2xl px-3 py-1.5 text-xs font-medium opacity-0 shadow-lg transition-opacity group-hover/banner:opacity-100",
+              dark ? "bg-white/10 text-white backdrop-blur" : "bg-gray-900 text-white"
+            )}>
+              Funciones futuras
+            </span>
+          </Link>
+        </div>
+      )}
+
       {/* ── Bottom section ── */}
       <div className={cn(
         "relative border-t px-3 py-3",
@@ -470,7 +402,6 @@ export function Sidebar({
 
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
-            {/* Dashboard */}
             <CollapsedIconBtn
               icon={BarChart3}
               label="Dashboard"
@@ -479,7 +410,6 @@ export function Sidebar({
               dark={dark}
               onClick={() => onViewChange?.("dashboard")}
             />
-            {/* Calendario */}
             <CollapsedIconBtn
               icon={CalendarDays}
               label="Calendario"
@@ -488,7 +418,6 @@ export function Sidebar({
               dark={dark}
               onClick={() => onViewChange?.("calendar")}
             />
-            {/* Horario */}
             <CollapsedIconBtn
               icon={Clock}
               label="Horario"
@@ -497,7 +426,6 @@ export function Sidebar({
               dark={dark}
               onClick={() => onViewChange?.("schedule")}
             />
-            {/* Ajustes */}
             <CollapsedIconBtn
               icon={Settings}
               label="Ajustes"
@@ -506,7 +434,6 @@ export function Sidebar({
               dark={dark}
               onClick={() => setSettingsOpen((v) => !v)}
             />
-            {/* Expand */}
             <button
               onClick={onToggle}
               className={cn(
@@ -517,46 +444,49 @@ export function Sidebar({
             >
               <ChevronLeft className="h-4 w-4 rotate-180" />
             </button>
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold text-white shadow-md"
+            <button
+              onClick={() => onViewChange?.("profile")}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold text-white shadow-md transition-all hover:scale-105"
               style={{
                 backgroundColor: t.primary,
                 boxShadow: `0 4px 14px -3px ${t.primary}50`,
               }}
-              title="Tu cuenta"
+              title="Tu perfil"
             >
-              TU
-            </div>
+              {user?.initials ?? "TU"}
+            </button>
           </div>
         ) : (
           <div className={cn(
             "flex items-center gap-2.5 rounded-2xl px-3 py-2.5 shadow-sm transition-all hover:shadow-md",
             dark ? "bg-white/6 hover:bg-white/10" : "bg-white/80 hover:bg-white"
           )}>
-            {/* Avatar */}
-            <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-md"
-              style={{
-                backgroundColor: t.primary,
-                boxShadow: `0 4px 14px -3px ${t.primary}50`,
-              }}
+            <button
+              onClick={() => onViewChange?.("profile")}
+              className="flex flex-1 items-center gap-2.5 min-w-0 text-left transition-opacity hover:opacity-80"
             >
-              TU
-            </div>
-            {/* Info */}
-            <div className="flex-1 min-w-0">
-              <p className={cn("truncate text-[13px] font-medium", dark ? "text-white/90" : "text-gray-800")}>
-                Tu nombre
-              </p>
-              <p className={cn("truncate text-[11px]", dark ? "text-white/35" : "text-gray-400")}>
-                Plan gratuito
-              </p>
-            </div>
-            {/* Settings button */}
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-md"
+                style={{
+                  backgroundColor: t.primary,
+                  boxShadow: `0 4px 14px -3px ${t.primary}50`,
+                }}
+              >
+                {user?.initials ?? "TU"}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={cn("truncate text-[13px] font-medium", dark ? "text-white/90" : "text-gray-800")}>
+                  {user?.name ?? "Tu nombre"}
+                </p>
+                <p className={cn("truncate text-[11px]", dark ? "text-white/35" : "text-gray-400")}>
+                  Plan {user?.plan ?? "gratuito"}
+                </p>
+              </div>
+            </button>
             <button
               onClick={() => setSettingsOpen((v) => !v)}
               className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-full shadow-sm transition-all hover:shadow-md",
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-sm transition-all hover:shadow-md",
                 settingsOpen
                   ? "text-white"
                   : dark
@@ -572,117 +502,5 @@ export function Sidebar({
         )}
       </div>
     </aside>
-  );
-}
-
-/* ── Collapsed icon button ── */
-function CollapsedIconBtn({
-  icon: Icon,
-  label,
-  active,
-  accentColor,
-  dark,
-  onClick,
-}: {
-  icon: typeof Home;
-  label: string;
-  active?: boolean;
-  accentColor?: string;
-  dark?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      title={label}
-      className={cn(
-        "group/item relative flex h-10 w-10 items-center justify-center rounded-2xl mx-auto transition-all",
-        active
-          ? "text-white shadow-md"
-          : dark
-            ? "bg-white/8 text-white/40 hover:bg-white/15 hover:text-white/80 shadow-sm hover:shadow-md"
-            : "bg-white/50 text-gray-400 hover:bg-white hover:text-gray-600 shadow-sm hover:shadow-md"
-      )}
-      style={active && accentColor ? {
-        backgroundColor: accentColor,
-        boxShadow: `0 4px 14px -3px ${accentColor}50`,
-      } : undefined}
-    >
-      <Icon className="h-4 w-4" />
-      {/* Tooltip */}
-      <span className={cn(
-        "pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-2xl px-3 py-1.5 text-xs font-medium opacity-0 shadow-lg transition-opacity group-hover/item:opacity-100",
-        dark ? "bg-white/10 text-white backdrop-blur" : "bg-gray-900 text-white"
-      )}>
-        {label}
-      </span>
-    </button>
-  );
-}
-
-/* ── Helper component ── */
-function SidebarLink({
-  icon: Icon,
-  label,
-  badge,
-  badgeColor,
-  subtle,
-  active,
-  onClick,
-  accentColor,
-  dark,
-}: {
-  icon: typeof Home;
-  label: string;
-  badge?: number;
-  badgeColor?: string;
-  subtle?: boolean;
-  active?: boolean;
-  onClick?: () => void;
-  accentColor?: string;
-  dark?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-left text-[13px] transition-all",
-        subtle
-          ? dark
-            ? "text-white/30 hover:bg-white/8 hover:text-white/60 hover:shadow-sm"
-            : "text-gray-400 hover:bg-white/80 hover:text-gray-600 hover:shadow-sm"
-          : active
-            ? dark ? "bg-white/10 text-white" : "bg-white text-gray-900 shadow-sm"
-            : dark
-              ? "text-white/60 hover:bg-white/8 hover:text-white hover:shadow-sm"
-              : "text-gray-600 hover:bg-white/80 hover:text-gray-900 hover:shadow-sm"
-      )}
-      style={active && accentColor ? { boxShadow: `0 2px 8px -2px ${accentColor}20` } : undefined}
-    >
-      <div
-        className={cn(
-          "flex h-7 w-7 items-center justify-center rounded-xl shadow-sm",
-          active ? "text-white shadow-md" : dark ? "bg-white/10" : "bg-white"
-        )}
-        style={active && accentColor ? {
-          backgroundColor: accentColor,
-          boxShadow: `0 2px 8px -2px ${accentColor}50`,
-        } : undefined}
-      >
-        <Icon className="h-3.5 w-3.5" />
-      </div>
-      <span className={cn("flex-1", active && "font-semibold")}>{label}</span>
-      {badge != null && badge > 0 && (
-        <span
-          className="flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-          style={{
-            backgroundColor: badgeColor || "#6b7280",
-            boxShadow: `0 2px 6px -1px ${badgeColor || "#6b7280"}50`,
-          }}
-        >
-          {badge}
-        </span>
-      )}
-    </button>
   );
 }

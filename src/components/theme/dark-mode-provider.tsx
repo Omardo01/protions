@@ -25,10 +25,20 @@ export function useDarkMode() {
   return useContext(DarkModeCtx);
 }
 
-export function DarkModeProvider({ children }: { children: ReactNode }) {
-  const [dark, setDark] = useState(false);
+const STORAGE_KEY = "protions-dark-mode";
 
-  /* Apply / remove the `dark` class on <html> */
+function getInitialDark(): boolean {
+  if (typeof window === "undefined") return false;
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored === "true") return true;
+  if (stored === "false") return false;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+export function DarkModeProvider({ children }: { children: ReactNode }) {
+  const [dark, setDark] = useState(getInitialDark);
+
+  /* Apply / remove the `dark` class on <html> and persist to localStorage */
   useEffect(() => {
     const root = document.documentElement;
     if (dark) {
@@ -36,6 +46,7 @@ export function DarkModeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove("dark");
     }
+    localStorage.setItem(STORAGE_KEY, String(dark));
   }, [dark]);
 
   const toggle = useCallback(() => setDark((d) => !d), []);

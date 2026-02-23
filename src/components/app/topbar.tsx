@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { Search, Menu, X, Columns3, Table2 } from "lucide-react";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
+import { useTheme } from "@/components/theme/theme-provider";
+import { useUser } from "@/components/theme/user-provider";
 import type { Project } from "@/lib/sample-data";
+import type { ViewType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function Topbar({
@@ -18,11 +21,13 @@ export function Topbar({
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onMenuToggle?: () => void;
-  activeView?: "kanban" | "dashboard" | "table" | "calendar" | "schedule" | "notes";
-  onViewChange?: (view: "kanban" | "dashboard" | "table" | "calendar" | "schedule" | "notes") => void;
+  activeView?: ViewType;
+  onViewChange?: (view: ViewType) => void;
 }) {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const { dark } = useDarkMode();
+  const t = useTheme();
+  const { user } = useUser();
 
   return (
     <header className={cn(
@@ -42,17 +47,19 @@ export function Topbar({
       {/* Mobile: title (hidden when search open) */}
       <div className={cn("flex min-w-0 flex-1 items-center gap-2 md:hidden", mobileSearchOpen && "hidden")}>
         <span className={cn("truncate text-[15px] font-semibold", dark ? "text-white/90" : "text-gray-900")}>
-          {activeView === "dashboard"
-            ? "📊 Dashboard"
-            : activeView === "calendar"
-              ? "📅 Calendario"
-              : activeView === "schedule"
-                ? "🗓️ Horario"
-                : activeView === "notes"
-                  ? "📝 Apuntes"
-                  : activeView === "table"
-                    ? `📋 ${project.name}`
-                    : `${project.emoji} ${project.name}`}
+          {activeView === "profile"
+            ? "👤 Mi perfil"
+            : activeView === "dashboard"
+              ? "📊 Dashboard"
+              : activeView === "calendar"
+                ? "📅 Calendario"
+                : activeView === "schedule"
+                  ? "🗓️ Horario"
+                  : activeView === "notes"
+                    ? "📝 Apuntes"
+                    : activeView === "table"
+                      ? `📋 ${project.name}`
+                      : `${project.emoji} ${project.name}`}
         </span>
       </div>
 
@@ -92,7 +99,7 @@ export function Topbar({
 
       {/* Mobile: view toggle + search + avatar */}
       <div className={cn("flex shrink-0 items-center gap-1.5 md:hidden", mobileSearchOpen && "hidden")}>
-        {activeView !== "dashboard" && activeView !== "calendar" && activeView !== "schedule" && activeView !== "notes" && (
+        {activeView !== "dashboard" && activeView !== "calendar" && activeView !== "schedule" && activeView !== "notes" && activeView !== "profile" && (
           <button
             onClick={() => onViewChange?.(activeView === "kanban" ? "table" : "kanban")}
             className={cn(
@@ -113,17 +120,19 @@ export function Topbar({
         >
           <Search className="h-4 w-4" />
         </button>
-        <div className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold",
-          dark ? "bg-white/10 text-white/60" : "bg-gray-100 text-gray-500"
-        )}>
-          TU
+        <div
+          className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white"
+          style={{ backgroundColor: t.primary }}
+        >
+          {user?.initials ?? "TU"}
         </div>
       </div>
 
       {/* Desktop: breadcrumb */}
       <div className="hidden items-center gap-2 text-sm md:flex">
-        {activeView === "dashboard" ? (
+        {activeView === "profile" ? (
+          <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>👤 Mi perfil</span>
+        ) : activeView === "dashboard" ? (
           <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>📊 Dashboard</span>
         ) : activeView === "calendar" ? (
           <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>📅 Calendario</span>
@@ -143,7 +152,7 @@ export function Topbar({
       </div>
 
       {/* Desktop: view toggle (kanban/table) */}
-      {activeView !== "dashboard" && activeView !== "calendar" && activeView !== "schedule" && activeView !== "notes" && (
+      {activeView !== "dashboard" && activeView !== "calendar" && activeView !== "schedule" && activeView !== "notes" && activeView !== "profile" && (
         <div className={cn(
           "hidden items-center gap-0.5 rounded-lg border p-0.5 md:flex",
           dark ? "border-white/10 bg-white/5" : "border-gray-200 bg-white"
@@ -178,7 +187,7 @@ export function Topbar({
       {/* Desktop: search */}
       <div className={cn(
         "relative ml-auto hidden max-w-xs flex-1 md:block",
-        (activeView === "dashboard" || activeView === "schedule" || activeView === "notes") && "md:hidden"
+        (activeView === "dashboard" || activeView === "schedule" || activeView === "notes" || activeView === "profile") && "md:hidden"
       )}>
         <Search className={cn("absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2", dark ? "text-white/30" : "text-gray-400")} />
         <input
@@ -197,11 +206,11 @@ export function Topbar({
 
       {/* Desktop: avatar */}
       <div className="hidden items-center gap-3 md:flex">
-        <div className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold",
-          dark ? "bg-white/10 text-white/60" : "bg-gray-100 text-gray-500"
-        )}>
-          TU
+        <div
+          className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white"
+          style={{ backgroundColor: t.primary }}
+        >
+          {user?.initials ?? "TU"}
         </div>
       </div>
     </header>
