@@ -72,9 +72,9 @@ src/
 │   ├── landing/                      # Componentes de la landing page (/)
 │   │   ├── landing-data.ts           # Datos estáticos (NAV_ITEMS, features, moreFeatures, etc.)
 │   │   ├── header.tsx                # Header sticky con nav, dark toggle, botón "Entrar"
-│   │   ├── hero.tsx                  # Sección hero con título y CTA
-│   │   ├── feature-card.tsx          # FeatureCard + FeaturesSection (3 cards principales)
-│   │   ├── more-features.tsx         # MoreFeatureCard + MoreFeatures (grid 6 cards)
+│   │   ├── hero.tsx                  # Hero con 4 cards flotantes premium + preview Kanban central
+│   │   ├── feature-card.tsx          # FeaturesSection: 2 filas (visual + texto) con mini-UI mockups
+│   │   ├── more-features.tsx         # MoreFeatures: grid 6 cards con mini-UI específicas por feature
 │   │   ├── cta-section.tsx           # Sección CTA con dos botones
 │   │   ├── footer.tsx                # Footer con logo, links, copyright
 │   │   ├── pricing-section.tsx       # PricingSection (disponible, no renderizada aún)
@@ -126,19 +126,55 @@ El botón de acción del header dice **"Entrar"** (no "Login").
 ### Secciones
 
 1. **Header** — sticky con blur, logo, nav central tipo pill, toggle dark mode, botón "Entrar"
-2. **Hero** — título grande, glow radial en dark, botón "Empezar Ahora"
-3. **FeaturesSection** (`id="funcionalidades"`) — 3 FeatureCards con gradiente/ilustración
-4. **MoreFeatures** — grid 3 cols con 6 MoreFeatureCards
-5. **CTASection** — card centrada con dos botones + copy legal
-6. **Footer** — logo, "Powered by Tecnolutions", links del nav + Privacidad
+2. **Hero** — título grande, glow radial, botón "Empezar Ahora", preview Kanban central, 4 cards flotantes premium (solo desktop)
+3. **LogoBar** — logos de empresas ficticias con gradiente accent
+4. **FeaturesSection** (`id="funcionalidades"`) — header con badge "Cómo funciona" + 2 filas alternas (visual + texto) con mini-UI mockups
+5. **MoreFeatures** — header con badge "Funcionalidades" + grid 3 cols con 6 cards, cada una con mini-UI mockup específico y badge numerado
+6. **CTASection** — card centrada con dos botones + trust badges
+7. **Footer** — logo, "Powered by Tecnolutions", links del nav + Privacidad
+
+### Hero — Cards flotantes (desktop only)
+
+4 cards flotantes con mini-UI alrededor del preview central:
+
+| Card | Posición | Contenido |
+|---|---|---|
+| **StatsCard** | top-left | "850+" con icono TrendingUp, badge "+12.5%", mini sparkline de barras |
+| **MeetingCard** | top-right | "Reunión de equipo" con icono Calendar, badge "En vivo" (pulse), avatars + pill "7 personas" |
+| **SummaryCard** | bottom-left | "Resumen semanal" con icono Sparkles, 3 barras de progreso (azul/morado/verde) |
+| **GreetingCard** | bottom-right | "Hola, María" con avatar gradient + status online, botón "Iniciar" Pomodoro |
+
+Preview central: mini Kanban con barra estilo browser (logo color + título), 3 columnas con contadores.
+
+### FeaturesSection — Filas visuales
+
+2 filas alternas con animación `whileInView`:
+
+- **Row 1**: VisualKanban (izquierda) + texto (derecha) — Mini-UI con "Mis Proyectos" (barras progreso) + card flotante "24 tareas" + badge "3 proyectos activos"
+- **Row 2**: texto (izquierda) + VisualNotes (derecha) — Mini-UI con "Mis Apuntes" (lista categorizada) + card flotante "Sesión Pomodoro" (timer 18:43) + badge "Sesión activa"
+
+Contenedores visuales: `rounded-[24px]`, fondo `linear-gradient(180deg, #f6f8fc, #f0f3fa)` en light, `radial-gradient` sutil en dark.
+
+### MoreFeatures — 6 cards con mini-UI
+
+Cada card tiene: area de ilustración (h-240px) con mini-UI mockup + badge numerado (1-6) + título + descripción.
+
+| # | Feature | Mini-UI |
+|---|---|---|
+| 1 | Vistas Kanban | Mini tablero con 3 columnas (Backlog/Activo/Hecho) + badge "24 tareas activas" |
+| 2 | Planes de estudio | Barras de progreso por materia (Cálculo/Programación/Física) + badge "Promedio: 8.7" |
+| 3 | Gestión de tareas | Checklist con prioridades por color + badge "75% Completado" |
+| 4 | Recursos y materiales | Grid de archivos (FIG/XLS/PDF/ZIP) + badge "2.4 GB" |
+| 5 | Multi-ámbito | Selector de workspace (Académico/Profesional/Personal) |
+| 6 | Colaboración en equipo | Lista equipo con status online + badge "3 mensajes" |
 
 ### Dark mode en landing
 
-- `FeatureCard` dark: ilustración con `radial-gradient` inline basado en `accent` (no Tailwind)
-- `MoreFeatureCard` dark: `bg-[#1c1e28] border-white/8`
-- `FeaturesSection` dark: `bg-[#0e0f13]`
-- `MoreFeatures` dark: `bg-[#0a0b0f]`
-- `CTASection` dark: `bg-[#0e0f13]` + card `bg-[#161820] border-white/8 rounded-3xl`
+Estilo de cards compartido: `bg: dark ? "#1a1c28" : "#ffffff"`, `border: dark ? "rgba(255,255,255,0.08)" : "#e4e8ef"`.
+
+- `FeaturesSection` dark: `bg-[#0e0f13]`, cards visuales con `radial-gradient` sutil
+- `MoreFeatures` dark: `bg-[#0e0f13]`, illustration area con `radial-gradient(ellipse, ${t.primary}08, transparent)`
+- `CTASection` dark: `bg-[#0e0f13]` + radial-gradient accent
 - `Footer` dark: `bg-[#0e0f13] border-white/8`
 
 ## Página de Funcionalidades (`/funcionalidades`)
@@ -300,6 +336,8 @@ Se aplica inline: `style={{ backgroundColor: t.primary }}`
 - **Nunca usar clases Tailwind `dark:`** — todo el dark mode se hace con la clase CSS `.dark` + CSS vars + el hook `useDarkMode()`
 - Datos mock en `sample-data.ts` — sin backend aún
 - Páginas de marketing (`/`, `/funcionalidades`, `/documentacion`): incluyen su propio header con botón dark mode toggle y botón "Entrar" / "Probar gratis"
+- **Cards de landing**: usan `useCardStyles()` hook local con colores compartidos (`panelBg`, `panelBorder`, `panelShadow`, `textP`, `textS`). Fondo de illustration area: `linear-gradient(180deg, #f6f8fc, #f0f3fa)` en light, `radial-gradient` sutil accent en dark. Cards internas: `rounded-2xl`, sombras con profundidad, elementos flotantes secundarios para crear depth
+- **Secciones de landing**: header con badge pill (ej. "Funcionalidades", "Cómo funciona") + título con palabra accent + subtítulo descriptivo
 
 ## Comandos
 

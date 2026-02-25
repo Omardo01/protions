@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Moon, Sun } from "lucide-react";
+import { LayoutDashboard, Moon, Sun, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
@@ -9,6 +9,7 @@ import { NAV_ITEMS } from "./landing-data";
 
 export function Header({ onOpenAuth }: { onOpenAuth: () => void }) {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const t = useTheme();
   const { dark, toggle } = useDarkMode();
 
@@ -21,76 +22,122 @@ export function Header({ onOpenAuth }: { onOpenAuth: () => void }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 backdrop-blur-md transition-all duration-300",
-        dark ? "bg-[#0e0f13]/90" : "bg-white/85",
+        "fixed top-0 left-0 right-0 z-50 flex items-center justify-between transition-all duration-300",
         scrolled
           ? dark
-            ? "border-b border-white/8 shadow-[0_1px_20px_rgba(0,0,0,0.4)]"
-            : "border-b border-gray-100 shadow-sm"
-          : ""
+            ? "bg-[#0e0f13]/95 border-b border-white/8 backdrop-blur-md"
+            : "bg-white/95 border-b border-[#e5ebf1] backdrop-blur-md shadow-sm"
+          : "bg-transparent"
       )}
+      style={{
+        padding: scrolled ? "16px 20px" : "20px 20px 0",
+        fontFamily: "'Inter Display','Inter',sans-serif",
+      }}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        {/* Logo */}
-        <div className="flex items-center gap-2">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg"
-            style={{ backgroundColor: t.logoBg }}
-          >
-            <LayoutDashboard className="h-4 w-4 text-white" />
-          </div>
-          <span className={cn("text-xl font-bold tracking-tight", dark ? "text-white" : "text-gray-900")}>
-            Protions
-          </span>
+      {/* Logo */}
+      <div className="flex items-center gap-2.5">
+        <div
+          className="flex h-9 w-9 items-center justify-center rounded-lg"
+          style={{ backgroundColor: t.logoBg }}
+        >
+          <LayoutDashboard className="h-5 w-5 text-white" />
         </div>
+        <span
+          className={cn("text-[20px] font-bold tracking-tight", dark ? "text-white" : "text-[#060b13]")}
+        >
+          Protions
+        </span>
+      </div>
 
-        {/* Center nav */}
-        <nav className={cn(
-          "hidden items-center gap-1 rounded-full border px-2 py-1.5 md:flex",
-          dark ? "border-white/10 bg-white/5" : "border-gray-200 bg-white"
-        )}>
+      {/* Nav links — desktop only */}
+      <nav className="hidden md:flex items-center gap-12">
+        {NAV_ITEMS.map((item) => (
+          <a
+            key={item.label}
+            href={item.href}
+            className={cn(
+              "text-[16px] font-medium transition-opacity hover:opacity-60",
+              dark ? "text-white/80" : "text-[#060b13]"
+            )}
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      {/* Right side */}
+      <div className="flex items-center gap-2 md:gap-3">
+        <button
+          onClick={toggle}
+          className={cn(
+            "flex h-9 w-9 items-center justify-center rounded-xl transition-all",
+            dark
+              ? "bg-white/8 text-white/60 hover:bg-white/15 hover:text-white"
+              : "bg-[#f0f2f5] text-[#555] hover:bg-[#e5ebf1] hover:text-[#060b13]"
+          )}
+        >
+          {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
+
+        <button
+          onClick={onOpenAuth}
+          className="hidden md:flex h-[42px] px-5 rounded-[6.5px] text-white text-[14.5px] font-medium transition-all items-center"
+          style={{
+            backgroundColor: t.primary,
+            boxShadow: `0 0 0 0.8px ${t.primaryShadow}`,
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = t.primaryHover)}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = t.primary)}
+        >
+          Entrar
+        </button>
+
+        {/* Mobile hamburger */}
+        <button
+          onClick={() => setMenuOpen(!menuOpen)}
+          className={cn(
+            "flex md:hidden h-9 w-9 items-center justify-center rounded-xl transition-all",
+            dark
+              ? "bg-white/8 text-white/60"
+              : "bg-[#f0f2f5] text-[#555]"
+          )}
+        >
+          {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </button>
+      </div>
+
+      {/* Mobile menu */}
+      {menuOpen && (
+        <div
+          className={cn(
+            "absolute top-full left-0 right-0 flex flex-col gap-1 p-4 md:hidden border-b",
+            dark
+              ? "bg-[#0e0f13]/98 border-white/8 backdrop-blur-xl"
+              : "bg-white/98 border-[#e5ebf1] backdrop-blur-xl"
+          )}
+        >
           {NAV_ITEMS.map((item) => (
             <a
               key={item.label}
               href={item.href}
+              onClick={() => setMenuOpen(false)}
               className={cn(
-                "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-                dark
-                  ? "text-white/60 hover:bg-white/8 hover:text-white"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                "text-[15px] font-medium py-3 px-4 rounded-xl transition-all",
+                dark ? "text-white/80 hover:bg-white/5" : "text-[#060b13] hover:bg-[#f5f5f5]"
               )}
             >
               {item.label}
             </a>
           ))}
-        </nav>
-
-        {/* Right side */}
-        <div className="flex items-center gap-3">
           <button
-            onClick={toggle}
-            className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-xl transition-all",
-              dark
-                ? "bg-white/8 text-white/60 hover:bg-white/15 hover:text-white"
-                : "bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700"
-            )}
-            title={dark ? "Modo claro" : "Modo oscuro"}
-          >
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
-
-          <button
-            onClick={onOpenAuth}
-            className="rounded-xl px-5 py-2.5 text-sm font-medium text-white transition-all duration-300"
+            onClick={() => { onOpenAuth(); setMenuOpen(false); }}
+            className="mt-2 h-[44px] rounded-xl text-white text-[15px] font-medium transition-all"
             style={{ backgroundColor: t.primary }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = t.primaryHover)}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = t.primary)}
           >
             Entrar
           </button>
         </div>
-      </div>
+      )}
     </header>
   );
 }
