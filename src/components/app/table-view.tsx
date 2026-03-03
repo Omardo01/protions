@@ -347,7 +347,11 @@ export function TableView({
           )}>
             <Columns3 className={cn("mb-3 h-8 w-8", dark ? "text-white/15" : "text-gray-300")} />
             <p className="text-sm font-medium">Sin tareas</p>
-            <p className="mt-1 text-xs">No hay tareas que coincidan con los filtros</p>
+            <p className="mt-1 text-xs">
+              {tasks.length === 0
+                ? "Este proyecto no tiene tareas aún. Crea una con el botón de arriba."
+                : "Ninguna tarea coincide con los filtros seleccionados."}
+            </p>
           </div>
         )}
       </div>

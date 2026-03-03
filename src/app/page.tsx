@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
@@ -13,6 +14,7 @@ import { FeaturesSection } from "@/components/landing/feature-card";
 import { MoreFeatures } from "@/components/landing/more-features";
 import { CTASection } from "@/components/landing/cta-section";
 import { Footer } from "@/components/landing/footer";
+import { authClient } from "@/lib/auth";
 
 function LogoBar() {
   const { dark } = useDarkMode();
@@ -63,12 +65,50 @@ function LogoBar() {
 
 function Page() {
   const { dark } = useDarkMode();
+  const router = useRouter();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const openAuth = () => setAuthModalOpen(true);
 
+  // Verificar sesión activa
+  const { data: session, isPending } = authClient.useSession();
+  const isLoggedIn = !!session?.user;
+
+  // shouldRedirect: true si el usuario abrió / desde fuera de la app
+  // (nueva pestaña, bookmark, URL directa). false si vino desde dentro
+  // (click al logo del sidebar) — en ese caso quiere ver la landing.
+  const [shouldRedirect, setShouldRedirect] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    // ?from=app → el usuario navegó aquí desde dentro de la app (click en el logo)
+    // Sin ese parámetro → visita directa/externa → redirigir si hay sesión activa
+    const params = new URLSearchParams(window.location.search);
+    setShouldRedirect(params.get("from") !== "app");
+  }, []);
+
+  // Auto-redirect solo si vino de fuera y hay sesión
+  useEffect(() => {
+    if (!isPending && isLoggedIn && shouldRedirect === true) {
+      router.replace("/app");
+    }
+  }, [isPending, isLoggedIn, shouldRedirect, router]);
+
+  // Spinner mientras: cargando sesión, aún calculando origen, o redirigiendo
+  const showSpinner =
+    isPending ||
+    shouldRedirect === null ||
+    (isLoggedIn && shouldRedirect === true);
+
+  if (showSpinner) {
+    return (
+      <div className={cn("min-h-screen flex items-center justify-center", dark ? "bg-[#0e0f13]" : "bg-[#fbfcfd]")}>
+        <div className="h-6 w-6 rounded-full border-2 border-transparent animate-spin" style={{ borderTopColor: "#427EC7" }} />
+      </div>
+    );
+  }
+
   return (
     <main className={cn("min-h-screen overflow-x-clip", dark ? "bg-[#0e0f13] text-white" : "bg-[#fbfcfd] text-gray-900")}>
-      <Header onOpenAuth={openAuth} />
+      <Header onOpenAuth={openAuth} session={session ?? null} />
       <Hero onOpenAuth={openAuth} />
       <LogoBar />
       <FeaturesSection />

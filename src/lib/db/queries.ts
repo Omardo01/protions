@@ -1,0 +1,161 @@
+/**
+ * Capa de consultas a la base de datos.
+ *
+ * ── Uso actual ──────────────────────────────────────────────────────────────
+ * USE_MOCK = true  →  devuelve los datos de ejemplo de sample-data.ts
+ *
+ * ── Para activar la BD real ─────────────────────────────────────────────────
+ * 1. Asegúrate de que las tablas tengan datos (ejecuta seed o inserta manualmente)
+ * 2. Cambia USE_MOCK = false
+ * 3. Las funciones ya tienen la query lista — no hay más cambios necesarios
+ *
+ * Estas funciones se llaman desde Server Components / Route Handlers.
+ * Nunca las importes en archivos con "use client".
+ */
+
+import { neon } from "@neondatabase/serverless";
+import {
+  sampleProjects,
+  sampleEvents,
+  sampleSchedule,
+  sampleNotes,
+  type Project,
+  type CalendarEvent,
+  type ScheduleBlock,
+  type Note,
+} from "@/lib/sample-data";
+
+// ─── Control flag ────────────────────────────────────────────────────────────
+// Cambiar a false cuando las tablas tengan datos reales del usuario.
+const USE_MOCK = false;
+
+function db() {
+  return neon(process.env.DATABASE_URL!);
+}
+
+// ── PROYECTOS + COLUMNAS + TAREAS ────────────────────────────────────────────
+
+export async function getProjects(userId: string): Promise<Project[]> {
+  if (USE_MOCK) return sampleProjects;
+
+  const sql = db();
+  const rows = await sql`
+    SELECT
+      p.id,
+      p.name,
+      p.emoji,
+      COALESCE(
+        json_agg(
+          DISTINCT jsonb_build_object('id', c.id, 'title', c.title, 'color', c.color)
+          ORDER BY (jsonb_build_object('id', c.id, 'title', c.title, 'color', c.color))
+        ) FILTER (WHERE c.id IS NOT NULL),
+        '[]'
+      ) AS columns,
+      COALESCE(
+        json_agg(
+          DISTINCT jsonb_build_object(
+            'id',          t.id,
+            'title',       t.title,
+            'description', t.description,
+            'priority',    t.priority,
+            'assignee',    t.assignee,
+            'dueDate',     to_char(t.due_date, 'YYYY-MM-DD'),
+            'columnId',    t.column_id
+          )
+        ) FILTER (WHERE t.id IS NOT NULL),
+        '[]'
+      ) AS tasks
+    FROM projects p
+    LEFT JOIN columns c ON c.project_id = p.id
+    LEFT JOIN tasks   t ON t.project_id = p.id
+    WHERE p.user_id = ${userId}
+    GROUP BY p.id, p.name, p.emoji
+    ORDER BY p.created_at
+  `;
+
+  return rows as unknown as Project[];
+}
+
+// ── EVENTOS DE CALENDARIO ────────────────────────────────────────────────────
+
+export async function getEvents(userId: string): Promise<CalendarEvent[]> {
+  if (USE_MOCK) return sampleEvents;
+
+  const sql = db();
+  const rows = await sql`
+    SELECT
+      id,
+      title,
+      description,
+      to_char(date, 'YYYY-MM-DD') AS date,
+      time,
+      category,
+      color
+    FROM calendar_events
+    WHERE user_id = ${userId}
+    ORDER BY date, time NULLS LAST
+  `;
+
+  return rows as unknown as CalendarEvent[];
+}
+
+// ── HORARIO SEMANAL ──────────────────────────────────────────────────────────
+
+export async function getSchedule(userId: string): Promise<ScheduleBlock[]> {
+  if (USE_MOCK) return sampleSchedule;
+
+  const sql = db();
+  const rows = await sql`
+    SELECT
+      id,
+      subject,
+      professor,
+      classroom,
+      day,
+      start_time AS "startTime",
+      end_time   AS "endTime",
+      color
+    FROM schedule_blocks
+    WHERE user_id = ${userId}
+    ORDER BY
+      CASE day
+        WHEN 'lunes'     THEN 1
+        WHEN 'martes'    THEN 2
+        WHEN 'miercoles' THEN 3
+        WHEN 'jueves'    THEN 4
+        WHEN 'viernes'   THEN 5
+        WHEN 'sabado'    THEN 6
+      END,
+      start_time
+  `;
+
+  return rows as unknown as ScheduleBlock[];
+}
+
+// ── APUNTES ──────────────────────────────────────────────────────────────────
+
+export async function getNotes(userId: string): Promise<Note[]> {
+  if (USE_MOCK) return sampleNotes;
+
+  const sql = db();
+  const rows = await sql`
+    SELECT
+      id,
+      title,
+      content,
+      category,
+      subject,
+      tags,
+      color,
+      pinned,
+      images,
+      links,
+      to_char(created_at, 'YYYY-MM-DD') AS "createdAt",
+      to_char(updated_at, 'YYYY-MM-DD') AS "updatedAt"
+    FROM notes
+    WHERE user_id = ${userId}
+    ORDER BY pinned DESC, updated_at DESC
+  `;
+
+  return rows as unknown as Note[];
+}

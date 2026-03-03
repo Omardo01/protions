@@ -9,6 +9,14 @@ import type { Project } from "@/lib/sample-data";
 import type { ViewType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+const viewLabels: Record<string, string> = {
+  profile: "👤 Mi perfil",
+  dashboard: "📊 Dashboard",
+  calendar: "📅 Calendario",
+  schedule: "🗓️ Horario",
+  notes: "📝 Apuntes",
+};
+
 export function Topbar({
   project,
   searchQuery,
@@ -47,19 +55,8 @@ export function Topbar({
       {/* Mobile: title (hidden when search open) */}
       <div className={cn("flex min-w-0 flex-1 items-center gap-2 md:hidden", mobileSearchOpen && "hidden")}>
         <span className={cn("truncate text-[15px] font-semibold", dark ? "text-white/90" : "text-gray-900")}>
-          {activeView === "profile"
-            ? "👤 Mi perfil"
-            : activeView === "dashboard"
-              ? "📊 Dashboard"
-              : activeView === "calendar"
-                ? "📅 Calendario"
-                : activeView === "schedule"
-                  ? "🗓️ Horario"
-                  : activeView === "notes"
-                    ? "📝 Apuntes"
-                    : activeView === "table"
-                      ? `📋 ${project.name}`
-                      : `${project.emoji} ${project.name}`}
+          {viewLabels[activeView as keyof typeof viewLabels]
+            ?? (activeView === "table" ? `📋 ${project.name}` : `${project.emoji} ${project.name}`)}
         </span>
       </div>
 
@@ -130,16 +127,10 @@ export function Topbar({
 
       {/* Desktop: breadcrumb */}
       <div className="hidden items-center gap-2 text-sm md:flex">
-        {activeView === "profile" ? (
-          <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>👤 Mi perfil</span>
-        ) : activeView === "dashboard" ? (
-          <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>📊 Dashboard</span>
-        ) : activeView === "calendar" ? (
-          <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>📅 Calendario</span>
-        ) : activeView === "schedule" ? (
-          <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>🗓️ Horario</span>
-        ) : activeView === "notes" ? (
-          <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>📝 Apuntes</span>
+        {viewLabels[activeView as keyof typeof viewLabels] ? (
+          <span className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>
+            {viewLabels[activeView as keyof typeof viewLabels]}
+          </span>
         ) : (
           <>
             <span className={dark ? "text-white/30" : "text-gray-400"}>Proyectos</span>

@@ -12,6 +12,8 @@ import {
   Calendar,
   ArrowUpRight,
   ChevronRight,
+  ClipboardList,
+  FolderOpen,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTheme } from "@/components/theme/theme-provider";
@@ -20,18 +22,18 @@ import type { Project, Task, Priority } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 
 /* ── Priority config (matches kanban-card) ── */
-const priorityConfig: Record<Priority, { label: string; color: string; bg: string }> = {
-  urgent: { label: "Urgente", color: "#dc2626", bg: "#fef2f2" },
-  high: { label: "Alta", color: "#ea580c", bg: "#fff7ed" },
-  medium: { label: "Medio", color: "#ca8a04", bg: "#fefce8" },
-  low: { label: "Baja", color: "#6b7280", bg: "#f9fafb" },
+const priorityConfig: Record<Priority, { label: string; color: string; bg: string; darkBg: string }> = {
+  urgent: { label: "Urgente", color: "#dc2626", bg: "#fef2f2", darkBg: "rgba(220,38,38,0.15)" },
+  high:   { label: "Alta",    color: "#ea580c", bg: "#fff7ed", darkBg: "rgba(234,88,12,0.15)" },
+  medium: { label: "Medio",   color: "#ca8a04", bg: "#fefce8", darkBg: "rgba(202,138,4,0.15)" },
+  low:    { label: "Baja",    color: "#6b7280", bg: "#f9fafb", darkBg: "rgba(107,114,128,0.15)" },
 };
 
-const statusConfig: Record<string, { label: string; bg: string; text: string }> = {
-  backlog: { label: "Backlog", bg: "#f1f5f9", text: "#64748b" },
-  todo: { label: "Por hacer", bg: "#eef2ff", text: "#6366f1" },
-  "in-progress": { label: "En progreso", bg: "#faf5ff", text: "#a855f7" },
-  done: { label: "Completada", bg: "#eff6ff", text: "#3b82f6" },
+const statusConfig: Record<string, { label: string; bg: string; darkBg: string; text: string }> = {
+  backlog: { label: "Backlog", bg: "#f1f5f9", darkBg: "rgba(100,116,139,0.15)", text: "#64748b" },
+  todo: { label: "Por hacer", bg: "#eef2ff", darkBg: "rgba(99,102,241,0.15)", text: "#6366f1" },
+  "in-progress": { label: "En progreso", bg: "#faf5ff", darkBg: "rgba(168,85,247,0.15)", text: "#a855f7" },
+  done: { label: "Completada", bg: "#eff6ff", darkBg: "rgba(59,130,246,0.15)", text: "#3b82f6" },
 };
 
 /* ── Main component ── */
@@ -219,37 +221,53 @@ export function DashboardView({ projects, allTasks }: DashboardViewProps) {
                 </tr>
               </thead>
               <tbody>
-                {recentTasks.map((task) => {
-                  const status = statusConfig[task.columnId] ?? statusConfig.backlog;
-                  const p = priorityConfig[task.priority];
-                  return (
-                    <tr key={task.id} className={cn("border-b last:border-0", dark ? "border-white/5" : "border-gray-50")}>
-                      <td className="py-3 pr-4">
-                        <p className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>{task.title}</p>
-                        <p className={cn("text-xs", dark ? "text-white/35" : "text-gray-400")}>{task.assignee}</p>
-                      </td>
-                      <td className={cn("hidden py-3 pr-4 sm:table-cell", dark ? "text-white/50" : "text-gray-500")}>
-                        {task.dueDate}
-                      </td>
-                      <td className="hidden py-3 pr-4 md:table-cell">
-                        <span
-                          className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                          style={{ backgroundColor: p.bg, color: p.color }}
-                        >
-                          {p.label}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right">
-                        <span
-                          className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium"
-                          style={{ backgroundColor: status.bg, color: status.text }}
-                        >
-                          {status.label}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {recentTasks.length === 0 ? (
+                  <tr>
+                    <td colSpan={4}>
+                      <div className="flex flex-col items-center justify-center py-10 text-center">
+                        <ClipboardList className={cn("mb-3 h-8 w-8", dark ? "text-white/15" : "text-gray-200")} />
+                        <p className={cn("text-sm font-medium", dark ? "text-white/35" : "text-gray-400")}>
+                          Sin tareas todavía
+                        </p>
+                        <p className={cn("mt-1 text-xs", dark ? "text-white/20" : "text-gray-300")}>
+                          Crea tu primer proyecto y agrega tareas para verlas aquí
+                        </p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  recentTasks.map((task) => {
+                    const status = statusConfig[task.columnId] ?? statusConfig.backlog;
+                    const p = priorityConfig[task.priority];
+                    return (
+                      <tr key={task.id} className={cn("border-b last:border-0", dark ? "border-white/5" : "border-gray-50")}>
+                        <td className="py-3 pr-4">
+                          <p className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>{task.title}</p>
+                          <p className={cn("text-xs", dark ? "text-white/35" : "text-gray-400")}>{task.assignee}</p>
+                        </td>
+                        <td className={cn("hidden py-3 pr-4 sm:table-cell", dark ? "text-white/50" : "text-gray-500")}>
+                          {task.dueDate}
+                        </td>
+                        <td className="hidden py-3 pr-4 md:table-cell">
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                            style={{ backgroundColor: dark ? p.darkBg : p.bg, color: p.color }}
+                          >
+                            {p.label}
+                          </span>
+                        </td>
+                        <td className="py-3 text-right">
+                          <span
+                            className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium"
+                            style={{ backgroundColor: dark ? status.darkBg : status.bg, color: status.text }}
+                          >
+                            {status.label}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -277,47 +295,63 @@ export function DashboardView({ projects, allTasks }: DashboardViewProps) {
                 </tr>
               </thead>
               <tbody>
-                {projectStats.map((p) => (
-                  <tr key={p.id} className={cn("border-b last:border-0", dark ? "border-white/5" : "border-gray-50")}>
-                    <td className={cn("py-3 pr-4 font-medium", dark ? "text-white/90" : "text-gray-900")}>
-                      {p.emoji} {p.name}
-                    </td>
-                    <td className={cn("py-3 pr-4 tabular-nums", dark ? "text-white/50" : "text-gray-500")}>{p.total}</td>
-                    <td className={cn("hidden py-3 pr-4 tabular-nums sm:table-cell", dark ? "text-white/50" : "text-gray-500")}>
-                      {p.done}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <div className="flex items-center gap-2">
-                        <div className={cn("h-2 w-16 overflow-hidden rounded-full md:w-24", dark ? "bg-white/10" : "bg-gray-100")}>
-                          <div
-                            className="h-full rounded-full transition-all"
-                            style={{
-                              width: `${p.rate}%`,
-                              backgroundColor: t.primary,
-                            }}
-                          />
-                        </div>
-                        <span className={cn("text-xs tabular-nums", dark ? "text-white/50" : "text-gray-500")}>
-                          {p.rate}%
-                        </span>
-                      </div>
-                    </td>
-                    <td className="hidden py-3 sm:table-cell">
-                      <div className="flex items-center gap-1">
-                        <ArrowUpRight
-                          className="h-3.5 w-3.5"
-                          style={{ color: t.primary }}
-                        />
-                        <span
-                          className="text-xs font-medium"
-                          style={{ color: t.primary }}
-                        >
-                          Activo
-                        </span>
+                {projectStats.length === 0 ? (
+                  <tr>
+                    <td colSpan={5}>
+                      <div className="flex flex-col items-center justify-center py-10 text-center">
+                        <FolderOpen className={cn("mb-3 h-8 w-8", dark ? "text-white/15" : "text-gray-200")} />
+                        <p className={cn("text-sm font-medium", dark ? "text-white/35" : "text-gray-400")}>
+                          Sin proyectos todavía
+                        </p>
+                        <p className={cn("mt-1 text-xs", dark ? "text-white/20" : "text-gray-300")}>
+                          Crea tu primer proyecto desde el panel lateral
+                        </p>
                       </div>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  projectStats.map((p) => (
+                    <tr key={p.id} className={cn("border-b last:border-0", dark ? "border-white/5" : "border-gray-50")}>
+                      <td className={cn("py-3 pr-4 font-medium", dark ? "text-white/90" : "text-gray-900")}>
+                        {p.emoji} {p.name}
+                      </td>
+                      <td className={cn("py-3 pr-4 tabular-nums", dark ? "text-white/50" : "text-gray-500")}>{p.total}</td>
+                      <td className={cn("hidden py-3 pr-4 tabular-nums sm:table-cell", dark ? "text-white/50" : "text-gray-500")}>
+                        {p.done}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <div className="flex items-center gap-2">
+                          <div className={cn("h-2 w-16 overflow-hidden rounded-full md:w-24", dark ? "bg-white/10" : "bg-gray-100")}>
+                            <div
+                              className="h-full rounded-full transition-all"
+                              style={{
+                                width: `${p.rate}%`,
+                                backgroundColor: t.primary,
+                              }}
+                            />
+                          </div>
+                          <span className={cn("text-xs tabular-nums", dark ? "text-white/50" : "text-gray-500")}>
+                            {p.rate}%
+                          </span>
+                        </div>
+                      </td>
+                      <td className="hidden py-3 sm:table-cell">
+                        <div className="flex items-center gap-1">
+                          <ArrowUpRight
+                            className="h-3.5 w-3.5"
+                            style={{ color: t.primary }}
+                          />
+                          <span
+                            className="text-xs font-medium"
+                            style={{ color: t.primary }}
+                          >
+                            Activo
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

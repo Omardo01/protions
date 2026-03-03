@@ -18,18 +18,26 @@ import { KanbanColumn } from "./kanban-column";
 import { KanbanCardOverlay } from "./kanban-card-overlay";
 import { TaskDialog } from "./task-dialog";
 import { TaskDialogV2 } from "./task-dialog-v2";
+import { useDarkMode } from "@/components/theme/dark-mode-provider";
+import { useTheme } from "@/components/theme/theme-provider";
+import { Layers, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export function KanbanBoard({
   columns,
   tasks,
   onTasksChange,
   onNewTask,
+  onNewProject,
 }: {
   columns: Column[];
   tasks: Task[];
   onTasksChange: (tasks: Task[]) => void;
   onNewTask?: (columnId: string) => void;
+  onNewProject?: () => void;
 }) {
+  const { dark } = useDarkMode();
+  const t = useTheme();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
@@ -127,6 +135,40 @@ export function KanbanBoard({
   const selectedColumn = selectedTask
     ? columns.find((c) => c.id === selectedTask.columnId)
     : undefined;
+
+  if (columns.length === 0) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <div className="flex flex-col items-center text-center">
+          <div
+            className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl"
+            style={{ backgroundColor: `${t.primary}15` }}
+          >
+            <Layers className="h-9 w-9" style={{ color: t.primary }} />
+          </div>
+          <p className={cn("text-base font-semibold", dark ? "text-white/80" : "text-gray-700")}>
+            No hay ningún proyecto aún
+          </p>
+          <p className={cn("mt-1.5 max-w-xs text-sm", dark ? "text-white/35" : "text-gray-400")}>
+            Crea tu primer proyecto para empezar a organizar tus tareas en el tablero Kanban.
+          </p>
+          {onNewProject && (
+            <button
+              onClick={onNewProject}
+              className="mt-5 flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:shadow-lg"
+              style={{
+                backgroundColor: t.primary,
+                boxShadow: `0 4px 14px -3px ${t.primary}50`,
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Crear proyecto
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

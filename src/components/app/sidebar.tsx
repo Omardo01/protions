@@ -38,6 +38,7 @@ export function Sidebar({
   onViewChange,
   onNewProject,
   onGoHome,
+  onOpenTutorial,
 }: {
   projects: Project[];
   activeProjectId: string;
@@ -48,6 +49,7 @@ export function Sidebar({
   onViewChange?: (view: ViewType) => void;
   onNewProject?: () => void;
   onGoHome?: () => void;
+  onOpenTutorial?: () => void;
 }) {
   const t = useTheme();
   const { dark } = useDarkMode();
@@ -75,9 +77,9 @@ export function Sidebar({
       }}
     >
       {/* ── Logo header ── */}
-      <div className={cn("flex items-center gap-2.5 px-3 pt-5 pb-3", collapsed && "justify-center px-0")}>
+      <div className={cn("flex items-center gap-2.5 px-3 pt-5 pb-3", collapsed && "flex-col items-center gap-2 px-0")}>
         <Link
-          href="/"
+          href="/?from=app"
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl shadow-md transition-colors duration-500 hover:opacity-80"
           style={{
             backgroundColor: t.primary,
@@ -87,10 +89,10 @@ export function Sidebar({
         >
           <LayoutDashboard className="h-4 w-4 text-white" />
         </Link>
-        {!collapsed && (
+        {!collapsed ? (
           <>
             <Link
-              href="/"
+              href="/?from=app"
               className={cn(
                 "text-[15px] font-bold tracking-tight transition-opacity hover:opacity-70",
                 dark ? "text-white" : "text-gray-900"
@@ -112,11 +114,22 @@ export function Sidebar({
               <ChevronsLeft className="h-3.5 w-3.5" />
             </button>
           </>
+        ) : (
+          <button
+            onClick={onToggle}
+            className={cn(
+              "flex h-8 w-8 items-center justify-center rounded-2xl shadow-sm transition-all hover:shadow-md",
+              dark ? "bg-white/10 text-white/50 hover:bg-white/20 hover:text-white" : "bg-white/70 text-gray-400 hover:bg-white hover:text-gray-600"
+            )}
+            title="Expandir sidebar"
+          >
+            <ChevronLeft className="h-3.5 w-3.5 rotate-180" />
+          </button>
         )}
       </div>
 
       {/* ── Quick links ── */}
-      {!collapsed && (
+      {!collapsed ? (
         <div className="mt-1 flex flex-col gap-1 px-3">
           <SidebarLink
             icon={Home}
@@ -157,6 +170,49 @@ export function Sidebar({
             onClick={() => onViewChange?.("notes")}
             accentColor="#8b5cf6"
             dark={dark}
+          />
+        </div>
+      ) : (
+        <div className="mt-2 flex flex-col items-center gap-1.5 px-1.5">
+          <CollapsedIconBtn
+            icon={Home}
+            label="Inicio"
+            active={activeView === "kanban"}
+            accentColor={t.primary}
+            dark={dark}
+            onClick={onGoHome}
+          />
+          <CollapsedIconBtn
+            icon={BarChart3}
+            label="Dashboard"
+            active={activeView === "dashboard"}
+            accentColor={t.primary}
+            dark={dark}
+            onClick={() => onViewChange?.("dashboard")}
+          />
+          <CollapsedIconBtn
+            icon={CalendarDays}
+            label="Calendario"
+            active={activeView === "calendar"}
+            accentColor="#f59e0b"
+            dark={dark}
+            onClick={() => onViewChange?.("calendar")}
+          />
+          <CollapsedIconBtn
+            icon={Clock}
+            label="Horario"
+            active={activeView === "schedule"}
+            accentColor="#059669"
+            dark={dark}
+            onClick={() => onViewChange?.("schedule")}
+          />
+          <CollapsedIconBtn
+            icon={NotebookPen}
+            label="Apuntes"
+            active={activeView === "notes"}
+            accentColor="#8b5cf6"
+            dark={dark}
+            onClick={() => onViewChange?.("notes")}
           />
         </div>
       )}
@@ -396,36 +452,12 @@ export function Sidebar({
         {/* Settings panel popup */}
         <AnimatePresence>
           {settingsOpen && (
-            <SettingsPanel onClose={() => setSettingsOpen(false)} collapsed={collapsed} />
+            <SettingsPanel onClose={() => setSettingsOpen(false)} collapsed={collapsed} onOpenTutorial={onOpenTutorial} />
           )}
         </AnimatePresence>
 
         {collapsed ? (
           <div className="flex flex-col items-center gap-2">
-            <CollapsedIconBtn
-              icon={BarChart3}
-              label="Dashboard"
-              active={activeView === "dashboard"}
-              accentColor={t.primary}
-              dark={dark}
-              onClick={() => onViewChange?.("dashboard")}
-            />
-            <CollapsedIconBtn
-              icon={CalendarDays}
-              label="Calendario"
-              active={activeView === "calendar"}
-              accentColor="#f59e0b"
-              dark={dark}
-              onClick={() => onViewChange?.("calendar")}
-            />
-            <CollapsedIconBtn
-              icon={Clock}
-              label="Horario"
-              active={activeView === "schedule"}
-              accentColor="#059669"
-              dark={dark}
-              onClick={() => onViewChange?.("schedule")}
-            />
             <CollapsedIconBtn
               icon={Settings}
               label="Ajustes"
@@ -434,16 +466,6 @@ export function Sidebar({
               dark={dark}
               onClick={() => setSettingsOpen((v) => !v)}
             />
-            <button
-              onClick={onToggle}
-              className={cn(
-                "flex h-10 w-10 items-center justify-center rounded-2xl shadow-sm transition-all hover:shadow-md",
-                dark ? "bg-white/10 text-white/50 hover:bg-white/20 hover:text-white" : "bg-white/70 text-gray-400 hover:bg-white hover:text-gray-600"
-              )}
-              title="Expandir sidebar"
-            >
-              <ChevronLeft className="h-4 w-4 rotate-180" />
-            </button>
             <button
               onClick={() => onViewChange?.("profile")}
               className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold text-white shadow-md transition-all hover:scale-105"

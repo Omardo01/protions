@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { sampleProjects, sampleEvents, sampleSchedule, sampleNotes, type Task, type Project, type CalendarEvent, type ScheduleBlock, type Note } from "@/lib/sample-data";
+// Los datos iniciales vienen por props desde el Server Component (app/app/page.tsx).
+// Los tipos siguen definidos en sample-data.ts (no cambia la interfaz).
+import { type Task, type Project, type CalendarEvent, type ScheduleBlock, type Note } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -17,11 +19,25 @@ import { NewScheduleBlockDialog } from "./new-schedule-block-dialog";
 import { NotesView } from "./notes-view";
 import { ProfileView } from "./profile-view";
 import { StudyMode } from "./study-mode";
+import { TutorialModal } from "./tutorial-modal";
+import { AnimatePresence } from "framer-motion";
 import type { ViewType } from "@/lib/types";
 
-export function AppShell() {
-  const [projects, setProjects] = useState(sampleProjects);
-  const [activeProjectId, setActiveProjectId] = useState(sampleProjects[0].id);
+interface AppShellProps {
+  initialProjects: Project[];
+  initialEvents:   CalendarEvent[];
+  initialSchedule: ScheduleBlock[];
+  initialNotes:    Note[];
+}
+
+export function AppShell({
+  initialProjects,
+  initialEvents,
+  initialSchedule,
+  initialNotes,
+}: AppShellProps) {
+  const [projects, setProjects] = useState(initialProjects);
+  const [activeProjectId, setActiveProjectId] = useState(initialProjects[0]?.id ?? "");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -29,14 +45,20 @@ export function AppShell() {
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [newTaskDefaultColumn, setNewTaskDefaultColumn] = useState<string | undefined>();
-  const [events, setEvents] = useState(sampleEvents);
+  const [events, setEvents] = useState(initialEvents);
   const [newEventOpen, setNewEventOpen] = useState(false);
-  const [schedule, setSchedule] = useState(sampleSchedule);
+  const [schedule, setSchedule] = useState(initialSchedule);
   const [newBlockOpen, setNewBlockOpen] = useState(false);
-  const [notes] = useState(sampleNotes);
+  const [notes, setNotes] = useState(initialNotes);
+  void setNotes; // disponible para cuando NotesView llame a onNotesChange
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+
+  // Proyecto vacío de fallback — evita crashes cuando la BD está vacía
+  const EMPTY_PROJECT: Project = { id: "", name: "Sin proyectos", emoji: "📁", columns: [], tasks: [] };
 
   const activeProject = useMemo(
-    () => projects.find((p) => p.id === activeProjectId) ?? projects[0],
+    () => projects.find((p) => p.id === activeProjectId) ?? projects[0] ?? EMPTY_PROJECT,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [projects, activeProjectId]
   );
 
@@ -125,8 +147,9 @@ export function AppShell() {
             setMobileMenuOpen(false);
           }}
           onNewProject={() => setNewProjectOpen(true)}
+          onOpenTutorial={() => setTutorialOpen(true)}
           onGoHome={() => {
-            setActiveProjectId(projects[0].id);
+            if (projects[0]) setActiveProjectId(projects[0].id);
             setActiveView("kanban");
             setSearchQuery("");
             setMobileMenuOpen(false);
@@ -185,6 +208,7 @@ export function AppShell() {
               tasks={filteredTasks}
               onTasksChange={handleTasksChange}
               onNewTask={handleNewTask}
+              onNewProject={() => setNewProjectOpen(true)}
             />
           )}
         </main>
@@ -216,6 +240,13 @@ export function AppShell() {
         onClose={() => setNewBlockOpen(false)}
         onCreateBlock={handleCreateBlock}
       />
+
+      {/* ── Tutorial modal ── */}
+      <AnimatePresence>
+        {tutorialOpen && (
+          <TutorialModal onClose={() => setTutorialOpen(false)} />
+        )}
+      </AnimatePresence>
 
       {/* ── Floating Study Mode widget ── */}
       <StudyMode />

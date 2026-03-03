@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Moon, Sun, Monitor, Palette, X, Check } from "lucide-react";
+import { Moon, Sun, Monitor, Palette, X, Check, PlayCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTheme, useSetTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import { contrastThemes } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-export function SettingsPanel({ onClose, collapsed }: { onClose: () => void; collapsed?: boolean }) {
+export function SettingsPanel({ onClose, collapsed, onOpenTutorial }: { onClose: () => void; collapsed?: boolean; onOpenTutorial?: () => void }) {
   const t = useTheme();
   const setTheme = useSetTheme();
   const { dark, set } = useDarkMode();
@@ -165,6 +165,23 @@ export function SettingsPanel({ onClose, collapsed }: { onClose: () => void; col
           );
         })}
       </div>
+
+      {/* Divider */}
+      <div className={cn("my-3 border-t", dark ? "border-white/8" : "border-gray-100")} />
+
+      {/* Tutorial button */}
+      <button
+        onClick={() => { onOpenTutorial?.(); onClose(); }}
+        className={cn(
+          "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-medium transition-all",
+          dark
+            ? "bg-white/5 text-white/60 hover:bg-white/10 hover:text-white/90"
+            : "bg-gray-50 text-gray-600 hover:bg-gray-100 hover:text-gray-800"
+        )}
+      >
+        <PlayCircle className="h-3.5 w-3.5" style={{ color: t.primary }} />
+        Tutorial de la app
+      </button>
     </motion.div>
   );
 }

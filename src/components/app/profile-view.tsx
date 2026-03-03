@@ -19,6 +19,8 @@ import {
   Clock,
   FileText,
   Shield,
+  BookOpen,
+  PlayCircle,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/components/theme/theme-provider";
@@ -26,6 +28,7 @@ import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import { useUser } from "@/components/theme/user-provider";
 import type { UserNotificationPreferences } from "@/components/theme/user-provider";
 import { cn } from "@/lib/utils";
+import { TutorialModal } from "@/components/app/tutorial-modal";
 
 const TIMEZONES = [
   { value: "America/Mexico_City", label: "Ciudad de México (GMT-6)" },
@@ -132,7 +135,7 @@ function Section({
 export function ProfileView() {
   const t = useTheme();
   const { dark } = useDarkMode();
-  const { user, updateUser } = useUser();
+  const { user, updateUser, logout } = useUser();
   const router = useRouter();
 
   const [name, setName] = useState(user?.name ?? "");
@@ -150,6 +153,7 @@ export function ProfileView() {
     }
   );
   const [saved, setSaved] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   function handleSave() {
     const initials = name
@@ -532,6 +536,32 @@ export function ProfileView() {
           </div>
         </Section>
 
+        {/* ── Ayuda ── */}
+        <Section title="Ayuda" icon={BookOpen} dark={dark}>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className={cn("text-sm font-medium", dark ? "text-white/80" : "text-gray-700")}>
+                Tutorial de la app
+              </p>
+              <p className={cn("text-xs", dark ? "text-white/35" : "text-gray-400")}>
+                Recorrido animado por todas las funcionalidades
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition-all hover:opacity-90"
+              style={{
+                backgroundColor: t.primary,
+                boxShadow: `0 2px 10px -2px ${t.primary}50`,
+              }}
+            >
+              <PlayCircle className="h-3.5 w-3.5" />
+              Tutorial
+            </button>
+          </div>
+        </Section>
+
         {/* ── Cuenta ── */}
         <Section title="Cuenta" icon={Shield} dark={dark}>
           <div className="space-y-4">
@@ -605,7 +635,7 @@ export function ProfileView() {
 
             <button
               type="button"
-              onClick={() => router.push("/")}
+              onClick={logout}
               className={cn(
                 "flex w-full items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition-colors",
                 dark
@@ -618,6 +648,13 @@ export function ProfileView() {
             </button>
           </div>
         </Section>
+
+        {/* ── Tutorial modal ── */}
+        <AnimatePresence>
+          {tutorialOpen && (
+            <TutorialModal onClose={() => setTutorialOpen(false)} />
+          )}
+        </AnimatePresence>
 
         {/* ── Save button ── */}
         <div className="pb-8">
