@@ -14,6 +14,8 @@ import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import type { Task, Column, Priority } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
+import { createTask } from "@/app/actions/projects";
+import { Loader2 } from "lucide-react";
 
 const PRIORITY_OPTIONS: { value: Priority; label: string; dot: string }[] = [
   { value: "urgent", label: "Urgente", dot: "bg-red-500" },
@@ -26,12 +28,14 @@ const ASSIGNEES = ["Ana", "Carlos", "Luis", "María"];
 
 export function NewTaskDialog({
   open,
+  projectId,
   columns,
   defaultColumnId,
   onClose,
   onCreateTask,
 }: {
   open: boolean;
+  projectId: string;
   columns: Column[];
   defaultColumnId?: string;
   onClose: () => void;
@@ -45,6 +49,8 @@ export function NewTaskDialog({
   const [assignee, setAssignee] = useState(ASSIGNEES[0]);
   const [dueDate, setDueDate] = useState("");
   const [columnId, setColumnId] = useState(defaultColumnId || columns[0]?.id || "todo");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   function resetForm() {
     setTitle("");
@@ -55,26 +61,35 @@ export function NewTaskDialog({
     setColumnId(defaultColumnId || columns[0]?.id || "todo");
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || loading) return;
 
-    const newTask: Task = {
-      id: `t-${Date.now()}`,
-      title: title.trim(),
-      description: description.trim() || "Sin descripción",
-      priority,
-      assignee,
-      dueDate: dueDate || new Date().toISOString().split("T")[0],
-      columnId,
-    };
-
-    onCreateTask(newTask);
-    resetForm();
-    onClose();
+    setLoading(true);
+    setError("");
+    try {
+      const task = await createTask(projectId, {
+        title: title.trim(),
+        description: description.trim() || "Sin descripción",
+        priority,
+        assignee,
+        dueDate: dueDate || new Date().toISOString().split("T")[0],
+        columnId,
+      });
+      onCreateTask(task);
+      resetForm();
+      onClose();
+    } catch (err) {
+      setError("No se pudo crear la tarea. Intenta de nuevo.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleClose() {
+    if (loading) return;
+    setError("");
     resetForm();
     onClose();
   }
@@ -271,6 +286,12 @@ export function NewTaskDialog({
                 </div>
               </div>
 
+              {error && (
+                <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-medium text-red-500">
+                  {error}
+                </p>
+              )}
+
               {/* Actions */}
               <div className={cn(
                 "flex items-center justify-end gap-2 border-t pt-4",
@@ -279,8 +300,9 @@ export function NewTaskDialog({
                 <button
                   type="button"
                   onClick={handleClose}
+                  disabled={loading}
                   className={cn(
-                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors",
+                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40",
                     dark ? "text-white/60 hover:bg-white/8" : "text-gray-600 hover:bg-gray-100"
                   )}
                 >
@@ -288,16 +310,15 @@ export function NewTaskDialog({
                 </button>
                 <button
                   type="submit"
-                  disabled={!title.trim()}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
+                  disabled={!title.trim() || loading}
+                  className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
                   style={{
                     backgroundColor: t.primary,
-                    boxShadow: title.trim()
-                      ? `0 4px 14px -3px ${t.primary}50`
-                      : undefined,
+                    boxShadow: title.trim() && !loading ? `0 4px 14px -3px ${t.primary}50` : undefined,
                   }}
                 >
-                  Crear tarea
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {loading ? "Creando..." : "Crear tarea"}
                 </button>
               </div>
             </form>

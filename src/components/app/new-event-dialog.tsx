@@ -14,6 +14,8 @@ import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import type { CalendarEvent, EventCategory } from "@/lib/sample-data";
 import { EVENT_CATEGORIES } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
+import { createEvent } from "@/app/actions/events";
+import { Loader2 } from "lucide-react";
 
 const CATEGORY_OPTIONS = Object.entries(EVENT_CATEGORIES) as [EventCategory, (typeof EVENT_CATEGORIES)[EventCategory]][];
 
@@ -35,6 +37,8 @@ export function NewEventDialog({
   const [category, setCategory] = useState<EventCategory>("otro");
   const [date, setDate] = useState(defaultDate || "");
   const [time, setTime] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const catConfig = EVENT_CATEGORIES[category];
 
@@ -46,26 +50,35 @@ export function NewEventDialog({
     setTime("");
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || loading) return;
 
-    const newEvent: CalendarEvent = {
-      id: `ev-${Date.now()}`,
-      title: title.trim(),
-      description: description.trim() || "Sin descripcion",
-      date: date || new Date().toISOString().split("T")[0],
-      time: time || undefined,
-      category,
-      color: catConfig.color,
-    };
-
-    onCreateEvent(newEvent);
-    resetForm();
-    onClose();
+    setLoading(true);
+    setError("");
+    try {
+      const event = await createEvent({
+        title: title.trim(),
+        description: description.trim() || "Sin descripción",
+        date: date || new Date().toISOString().split("T")[0],
+        time: time || undefined,
+        category,
+        color: catConfig.color,
+      });
+      onCreateEvent(event);
+      resetForm();
+      onClose();
+    } catch (err) {
+      setError("No se pudo crear el evento. Intenta de nuevo.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleClose() {
+    if (loading) return;
+    setError("");
     resetForm();
     onClose();
   }
@@ -226,6 +239,12 @@ export function NewEventDialog({
                 </div>
               </div>
 
+              {error && (
+                <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-medium text-red-500">
+                  {error}
+                </p>
+              )}
+
               {/* Actions */}
               <div className={cn(
                 "flex items-center justify-end gap-2 border-t pt-4",
@@ -234,8 +253,9 @@ export function NewEventDialog({
                 <button
                   type="button"
                   onClick={handleClose}
+                  disabled={loading}
                   className={cn(
-                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors",
+                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40",
                     dark ? "text-white/60 hover:bg-white/8" : "text-gray-600 hover:bg-gray-100"
                   )}
                 >
@@ -243,16 +263,15 @@ export function NewEventDialog({
                 </button>
                 <button
                   type="submit"
-                  disabled={!title.trim()}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
+                  disabled={!title.trim() || loading}
+                  className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
                   style={{
                     backgroundColor: catConfig.color,
-                    boxShadow: title.trim()
-                      ? `0 4px 14px -3px ${catConfig.color}50`
-                      : undefined,
+                    boxShadow: title.trim() && !loading ? `0 4px 14px -3px ${catConfig.color}50` : undefined,
                   }}
                 >
-                  Crear evento
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {loading ? "Creando..." : "Crear evento"}
                 </button>
               </div>
             </form>

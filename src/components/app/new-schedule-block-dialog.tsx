@@ -16,6 +16,8 @@ import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import type { ScheduleBlock, WeekDay } from "@/lib/sample-data";
 import { WEEK_DAYS, SCHEDULE_COLORS } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
+import { createScheduleBlock } from "@/app/actions/schedule";
+import { Loader2 } from "lucide-react";
 
 export function NewScheduleBlockDialog({
   open,
@@ -35,6 +37,8 @@ export function NewScheduleBlockDialog({
   const [startTime, setStartTime] = useState("08:00");
   const [endTime, setEndTime] = useState("09:30");
   const [color, setColor] = useState(SCHEDULE_COLORS[0].value);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   function resetForm() {
     setSubject("");
@@ -52,29 +56,38 @@ export function NewScheduleBlockDialog({
     );
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!subject.trim() || selectedDays.length === 0) return;
+    if (!subject.trim() || selectedDays.length === 0 || loading) return;
 
-    for (const day of selectedDays) {
-      const block: ScheduleBlock = {
-        id: `sb-${Date.now()}-${day}`,
-        subject: subject.trim(),
-        professor: professor.trim(),
-        classroom: classroom.trim(),
-        day,
-        startTime,
-        endTime,
-        color,
-      };
-      onCreateBlock(block);
+    setLoading(true);
+    setError("");
+    try {
+      for (const day of selectedDays) {
+        const block = await createScheduleBlock({
+          subject: subject.trim(),
+          professor: professor.trim(),
+          classroom: classroom.trim(),
+          day,
+          startTime,
+          endTime,
+          color,
+        });
+        onCreateBlock(block);
+      }
+      resetForm();
+      onClose();
+    } catch (err) {
+      setError("No se pudo crear el bloque. Intenta de nuevo.");
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
-
-    resetForm();
-    onClose();
   }
 
   function handleClose() {
+    if (loading) return;
+    setError("");
     resetForm();
     onClose();
   }
@@ -271,6 +284,12 @@ export function NewScheduleBlockDialog({
                 </div>
               </div>
 
+              {error && (
+                <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-medium text-red-500">
+                  {error}
+                </p>
+              )}
+
               {/* Actions */}
               <div className={cn(
                 "flex items-center justify-end gap-2 border-t pt-4",
@@ -279,8 +298,9 @@ export function NewScheduleBlockDialog({
                 <button
                   type="button"
                   onClick={handleClose}
+                  disabled={loading}
                   className={cn(
-                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors",
+                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40",
                     dark ? "text-white/60 hover:bg-white/8" : "text-gray-600 hover:bg-gray-100"
                   )}
                 >
@@ -288,16 +308,17 @@ export function NewScheduleBlockDialog({
                 </button>
                 <button
                   type="submit"
-                  disabled={!subject.trim() || selectedDays.length === 0}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
+                  disabled={!subject.trim() || selectedDays.length === 0 || loading}
+                  className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
                   style={{
                     backgroundColor: color,
-                    boxShadow: subject.trim() && selectedDays.length > 0
+                    boxShadow: subject.trim() && selectedDays.length > 0 && !loading
                       ? `0 4px 14px -3px ${color}50`
                       : undefined,
                   }}
                 >
-                  Crear clase
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {loading ? "Creando..." : "Crear clase"}
                 </button>
               </div>
             </form>

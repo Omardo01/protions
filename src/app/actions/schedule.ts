@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { neon } from "@neondatabase/serverless";
 import type { ScheduleBlock } from "@/lib/sample-data";
+import { syncUser } from "@/lib/db/queries";
 
 function db() {
   return neon(process.env.DATABASE_URL!);
@@ -16,6 +17,8 @@ export async function createScheduleBlock(
   data: Omit<ScheduleBlock, "id">
 ): Promise<ScheduleBlock> {
   const userId = await getUserId();
+  await syncUser(userId);
+
   const sql = db();
 
   const [block] = await sql`

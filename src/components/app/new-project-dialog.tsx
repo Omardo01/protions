@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/sample-data";
+import { createProject } from "@/app/actions/projects";
 
 const EMOJI_OPTIONS = [
   "📱", "🌐", "⚙️", "🎨", "📊", "🚀", "💡", "🔒",
@@ -26,33 +27,34 @@ export function NewProjectDialog({
   const { dark } = useDarkMode();
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("🚀");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || loading) return;
 
-    const newProject: Project = {
-      id: `proj-${Date.now()}`,
-      name: name.trim(),
-      emoji,
-      columns: [
-        { id: "backlog", title: "Backlog", color: "#94a3b8" },
-        { id: "todo", title: "Por hacer", color: "#818cf8" },
-        { id: "in-progress", title: "En progreso", color: "#c084fc" },
-        { id: "done", title: "Hecho", color: "#7ba8de" },
-      ],
-      tasks: [],
-    };
-
-    onCreateProject(newProject);
-    setName("");
-    setEmoji("🚀");
-    onClose();
+    setLoading(true);
+    setError("");
+    try {
+      const project = await createProject({ name: name.trim(), emoji });
+      onCreateProject(project);
+      setName("");
+      setEmoji("🚀");
+      onClose();
+    } catch (err) {
+      setError("No se pudo crear el proyecto. Intenta de nuevo.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleClose() {
+    if (loading) return;
     setName("");
     setEmoji("🚀");
+    setError("");
     onClose();
   }
 
@@ -164,13 +166,21 @@ export function NewProjectDialog({
                 </p>
               </div>
 
+              {/* Error */}
+              {error && (
+                <p className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-medium text-red-500">
+                  {error}
+                </p>
+              )}
+
               {/* Actions */}
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={handleClose}
+                  disabled={loading}
                   className={cn(
-                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors",
+                    "rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40",
                     dark ? "text-white/60 hover:bg-white/8" : "text-gray-600 hover:bg-gray-100"
                   )}
                 >
@@ -178,16 +188,17 @@ export function NewProjectDialog({
                 </button>
                 <button
                   type="submit"
-                  disabled={!name.trim()}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
+                  disabled={!name.trim() || loading}
+                  className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40 disabled:shadow-none"
                   style={{
                     backgroundColor: t.primary,
-                    boxShadow: name.trim()
+                    boxShadow: name.trim() && !loading
                       ? `0 4px 14px -3px ${t.primary}50`
                       : undefined,
                   }}
                 >
-                  Crear proyecto
+                  {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {loading ? "Creando..." : "Crear proyecto"}
                 </button>
               </div>
             </form>

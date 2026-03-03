@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { neon } from "@neondatabase/serverless";
 import type { Project, Task } from "@/lib/sample-data";
+import { syncUser } from "@/lib/db/queries";
 
 function db() {
   return neon(process.env.DATABASE_URL!);
@@ -19,6 +20,10 @@ export async function createProject(data: {
   emoji: string;
 }): Promise<Project> {
   const userId = await getUserId();
+  // Garantiza que el usuario exista en nuestra tabla antes del INSERT
+  // (necesario la primera vez que el usuario crea algo tras hacer login)
+  await syncUser(userId);
+
   const sql = db();
 
   const [project] = await sql`

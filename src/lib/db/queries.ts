@@ -33,6 +33,70 @@ function db() {
   return neon(process.env.DATABASE_URL!);
 }
 
+// ── SINCRONIZACIÓN DE USUARIO ────────────────────────────────────────────────
+/**
+ * Sincroniza el usuario autenticado (Neon Auth) con nuestra tabla `users`.
+ * Neon Auth guarda los usuarios en `neon_auth.users_sync`; nosotros los
+ * replicamos aquí para poder usar FKs normales.
+ *
+ * Se llama en cada carga de /app — es idempotente (ON CONFLICT DO NOTHING).
+ */
+export async function syncUser(userId: string): Promise<void> {
+  if (!userId || USE_MOCK) return;
+
+  const sql = db();
+
+  // Paso 1: si el usuario ya existe en nuestra tabla, no hacemos nada
+  try {
+    const [existing] = await sql`
+      SELECT id FROM users WHERE id = ${userId} LIMIT 1
+    `;
+    if (existing) return;
+  } catch {
+    // Si falla la lectura, intentamos el upsert de todas formas
+  }
+
+  // Paso 2: intentar obtener nombre/email desde neon_auth.users_sync
+  let name = "Usuario";
+  let email = `${userId}@neon.local`;
+  let avatarUrl: string | null = null;
+
+  try {
+    const [neonUser] = await sql`
+      SELECT id, name, email, raw_json
+      FROM neon_auth.users_sync
+      WHERE id = ${userId}
+      LIMIT 1
+    `;
+
+    if (neonUser) {
+      name      = (neonUser.name as string)  || name;
+      email     = (neonUser.email as string) || email;
+      // raw_json contiene { picture, image, ... } según el proveedor OAuth
+      const raw = (neonUser.raw_json as Record<string, unknown>) ?? {};
+      avatarUrl = (raw.picture ?? raw.image ?? null) as string | null;
+    }
+  } catch (err) {
+    console.error("[syncUser] No se pudo leer neon_auth.users_sync:", err);
+    // Continuamos con los valores placeholder — es mejor tener el usuario
+    // en la tabla con datos vacíos que fallar el FK por completo.
+  }
+
+  // Paso 3: insertar en nuestra tabla (ON CONFLICT DO NOTHING para ser seguro)
+  try {
+    await sql`
+      INSERT INTO users (id, name, email, avatar_url)
+      VALUES (${userId}, ${name}, ${email}, ${avatarUrl})
+      ON CONFLICT (id) DO UPDATE SET
+        name       = EXCLUDED.name,
+        email      = EXCLUDED.email,
+        avatar_url = EXCLUDED.avatar_url
+    `;
+  } catch (err) {
+    console.error("[syncUser] No se pudo insertar el usuario:", err);
+  }
+}
+
 // ── PROYECTOS + COLUMNAS + TAREAS ────────────────────────────────────────────
 
 export async function getProjects(userId: string): Promise<Project[]> {

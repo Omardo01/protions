@@ -222,6 +222,7 @@ export function AppShell({
       />
       <NewTaskDialog
         open={newTaskOpen}
+        projectId={activeProject.id}
         columns={activeProject.columns}
         defaultColumnId={newTaskDefaultColumn}
         onClose={() => {
