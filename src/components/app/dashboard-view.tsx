@@ -41,21 +41,42 @@ const statusConfig: Record<string, { label: string; bg: string; darkBg: string; 
 interface DashboardViewProps {
   projects: Project[];
   allTasks: Task[];
+  userName?: string;
 }
 
-export function DashboardView({ projects, allTasks }: DashboardViewProps) {
+export function DashboardView({ projects, allTasks, userName = "Usuario" }: DashboardViewProps) {
   const t = useTheme();
   const { dark } = useDarkMode();
+
+  // Map column UUID → status slug ("backlog" | "todo" | "in-progress" | "done").
+  // Funciona tanto con sample-data (IDs = slugs) como con BD real (IDs = UUIDs).
+  const columnSlugMap = useMemo(() => {
+    const titleToSlug: Record<string, string> = {
+      "backlog": "backlog",
+      "por hacer": "todo",
+      "en progreso": "in-progress",
+      "hecho": "done",
+    };
+    const map = new Map<string, string>();
+    for (const project of projects) {
+      for (const col of project.columns) {
+        // Si el ID ya es un slug conocido (sample-data), lo respetamos.
+        const byId = titleToSlug[col.id];
+        const byTitle = titleToSlug[col.title.toLowerCase()];
+        map.set(col.id, byId ?? byTitle ?? col.id);
+      }
+    }
+    return map;
+  }, [projects]);
 
   const tasksByStatus = useMemo(() => {
     const counts = { backlog: 0, todo: 0, "in-progress": 0, done: 0 };
     for (const task of allTasks) {
-      if (task.columnId in counts) {
-        counts[task.columnId as keyof typeof counts]++;
-      }
+      const slug = columnSlugMap.get(task.columnId) ?? "backlog";
+      if (slug in counts) counts[slug as keyof typeof counts]++;
     }
     return counts;
-  }, [allTasks]);
+  }, [allTasks, columnSlugMap]);
 
   const totalTasks = allTasks.length;
   const completedTasks = tasksByStatus.done;
@@ -71,18 +92,24 @@ export function DashboardView({ projects, allTasks }: DashboardViewProps) {
 
   const recentTasks = useMemo(() => {
     return [...allTasks]
-      .sort((a, b) => b.dueDate.localeCompare(a.dueDate))
+      .sort((a, b) => (b.dueDate ?? "").localeCompare(a.dueDate ?? ""))
       .slice(0, 6);
   }, [allTasks]);
 
   const projectStats = useMemo(() => {
     return projects.map((p) => {
-      const done = p.tasks.filter((t) => t.columnId === "done").length;
+      // IDs de columnas que corresponden al slug "done" en este proyecto.
+      const doneColumnIds = new Set(
+        p.columns
+          .filter((c) => (columnSlugMap.get(c.id) ?? c.id) === "done")
+          .map((c) => c.id)
+      );
+      const done = p.tasks.filter((t) => doneColumnIds.has(t.columnId)).length;
       const total = p.tasks.length;
       const rate = total > 0 ? Math.round((done / total) * 100) : 0;
       return { id: p.id, name: p.name, emoji: p.emoji, total, done, rate };
     });
-  }, [projects]);
+  }, [projects, columnSlugMap]);
 
   // Fake sparkline data (derived from task distribution for visual interest)
   const sparkData = [2, 4, 3, 6, 5, 7, completedTasks];
@@ -105,11 +132,16 @@ export function DashboardView({ projects, allTasks }: DashboardViewProps) {
                 boxShadow: `0 4px 14px -3px ${t.primary}50`,
               }}
             >
-              TU
+              {userName
+                .split(" ")
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase() || "TU"}
             </div>
             <div>
               <h1 className={cn("text-xl font-bold", dark ? "text-white" : "text-gray-900")}>
-                Bienvenido de vuelta
+                Hola, {userName.split(" ")[0]} 👋
               </h1>
               <p className={cn("text-sm", dark ? "text-white/50" : "text-gray-500")}>
                 Aquí tienes un resumen de tu rendimiento y analíticas.
@@ -237,13 +269,13 @@ export function DashboardView({ projects, allTasks }: DashboardViewProps) {
                   </tr>
                 ) : (
                   recentTasks.map((task) => {
-                    const status = statusConfig[task.columnId] ?? statusConfig.backlog;
+                    const slug = columnSlugMap.get(task.columnId) ?? task.columnId;
+                    const status = statusConfig[slug] ?? statusConfig.backlog;
                     const p = priorityConfig[task.priority];
                     return (
                       <tr key={task.id} className={cn("border-b last:border-0", dark ? "border-white/5" : "border-gray-50")}>
                         <td className="py-3 pr-4">
                           <p className={cn("font-medium", dark ? "text-white/90" : "text-gray-900")}>{task.title}</p>
-                          <p className={cn("text-xs", dark ? "text-white/35" : "text-gray-400")}>{task.assignee}</p>
                         </td>
                         <td className={cn("hidden py-3 pr-4 sm:table-cell", dark ? "text-white/50" : "text-gray-500")}>
                           {task.dueDate}

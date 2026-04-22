@@ -6,8 +6,6 @@ import {
   ArrowUp,
   ArrowDown,
   Flag,
-  Calendar,
-  User,
   Columns3,
   Plus,
 } from "lucide-react";
@@ -17,7 +15,7 @@ import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import type { Task, Column, Priority } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 
-type SortKey = "title" | "priority" | "assignee" | "dueDate" | "columnId";
+type SortKey = "title" | "priority" | "dueDate" | "columnId";
 type SortDir = "asc" | "desc";
 
 const PRIORITY_ORDER: Record<Priority, number> = {
@@ -107,9 +105,6 @@ export function TableView({
           break;
         case "priority":
           cmp = PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
-          break;
-        case "assignee":
-          cmp = a.assignee.localeCompare(b.assignee, "es");
           break;
         case "dueDate":
           cmp = a.dueDate.localeCompare(b.dueDate);
@@ -222,9 +217,6 @@ export function TableView({
               <Th dark={dark} onClick={() => handleSort("columnId")} className="w-[14%]">
                 Estado <SortIcon col="columnId" />
               </Th>
-              <Th dark={dark} onClick={() => handleSort("assignee")} className="w-[14%]">
-                Asignado <SortIcon col="assignee" />
-              </Th>
               <Th dark={dark} onClick={() => handleSort("dueDate")} className="w-[15%]">
                 Fecha <SortIcon col="dueDate" />
               </Th>
@@ -299,21 +291,6 @@ export function TableView({
                         {col.title}
                       </span>
                     )}
-                  </td>
-
-                  {/* Assignee */}
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <div className={cn(
-                        "flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold",
-                        dark ? "bg-white/10 text-white/50" : "bg-gray-100 text-gray-500"
-                      )}>
-                        {task.assignee[0]}
-                      </div>
-                      <span className={cn("text-xs", dark ? "text-white/60" : "text-gray-600")}>
-                        {task.assignee}
-                      </span>
-                    </div>
                   </td>
 
                   {/* Due date */}

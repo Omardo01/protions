@@ -47,7 +47,7 @@ export function KanbanCard({
       {...listeners}
       className="clean-card cursor-grab rounded-2xl p-4 active:cursor-grabbing"
     >
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
         <span
           className="rounded-full px-2.5 py-1 text-[11px] font-medium"
           style={{
@@ -57,39 +57,29 @@ export function KanbanCard({
         >
           {p.label}
         </span>
-        <span className={cn("text-[11px]", dark ? "text-white/30" : "text-gray-400")}>{task.dueDate}</span>
-      </div>
-
-      <h4 className={cn("mb-1 text-[13px] font-semibold", dark ? "text-white/90" : "text-gray-900")}>{task.title}</h4>
-      <p className={cn("mb-4 text-xs leading-relaxed", dark ? "text-white/35" : "text-gray-400")}>{task.description}</p>
-
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className={cn(
-            "flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold",
-            dark ? "bg-white/10 text-white/60" : "bg-gray-100 text-gray-500"
-          )}>
-            {task.assignee[0]}
-          </div>
-          <span className={cn("text-xs", dark ? "text-white/50" : "text-gray-500")}>{task.assignee}</span>
+        <div className="flex items-center gap-1">
+          <span className={cn("text-[11px]", dark ? "text-white/30" : "text-gray-400")}>{task.dueDate}</span>
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onTaskClick(task);
+            }}
+            className={cn(
+              "flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors",
+              dark
+                ? "text-white/20 hover:bg-white/8 hover:text-white/60"
+                : "text-gray-300 hover:bg-gray-50 hover:text-gray-500"
+            )}
+          >
+            <Ellipsis size={13} />
+          </button>
         </div>
-        <button
-          type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onTaskClick(task);
-          }}
-          className={cn(
-            "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors",
-            dark
-              ? "text-white/20 hover:bg-white/8 hover:text-white/60"
-              : "text-gray-300 hover:bg-gray-50 hover:text-gray-500"
-          )}
-        >
-          <Ellipsis size={14} />
-        </button>
       </div>
+
+      <h4 className={cn("mb-1 text-[13px] font-semibold leading-snug", dark ? "text-white/90" : "text-gray-900")}>{task.title}</h4>
+      <p className={cn("text-xs leading-relaxed line-clamp-2", dark ? "text-white/35" : "text-gray-400")}>{task.description}</p>
     </div>
   );
 }

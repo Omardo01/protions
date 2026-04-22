@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -24,13 +24,12 @@ const PRIORITY_OPTIONS: { value: Priority; label: string; dot: string }[] = [
   { value: "low", label: "Baja", dot: "bg-gray-400" },
 ];
 
-const ASSIGNEES = ["Ana", "Carlos", "Luis", "María"];
-
 export function NewTaskDialog({
   open,
   projectId,
   columns,
   defaultColumnId,
+  userName,
   onClose,
   onCreateTask,
 }: {
@@ -38,6 +37,7 @@ export function NewTaskDialog({
   projectId: string;
   columns: Column[];
   defaultColumnId?: string;
+  userName: string;
   onClose: () => void;
   onCreateTask: (task: Task) => void;
 }) {
@@ -46,17 +46,26 @@ export function NewTaskDialog({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
-  const [assignee, setAssignee] = useState(ASSIGNEES[0]);
   const [dueDate, setDueDate] = useState("");
   const [columnId, setColumnId] = useState(defaultColumnId || columns[0]?.id || "todo");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Re-sync columnId when the active project (and thus its columns) changes.
+  // Without this, columnId may hold an ID from the previous project.
+  useEffect(() => {
+    const validIds = new Set(columns.map((c) => c.id));
+    setColumnId((prev) => {
+      if (defaultColumnId && validIds.has(defaultColumnId)) return defaultColumnId;
+      if (validIds.has(prev)) return prev;
+      return columns[0]?.id || "";
+    });
+  }, [columns, defaultColumnId]);
+
   function resetForm() {
     setTitle("");
     setDescription("");
     setPriority("medium");
-    setAssignee(ASSIGNEES[0]);
     setDueDate("");
     setColumnId(defaultColumnId || columns[0]?.id || "todo");
   }
@@ -72,7 +81,7 @@ export function NewTaskDialog({
         title: title.trim(),
         description: description.trim() || "Sin descripción",
         priority,
-        assignee,
+        assignee: userName,
         dueDate: dueDate || new Date().toISOString().split("T")[0],
         columnId,
       });
@@ -222,17 +231,20 @@ export function NewTaskDialog({
                     <User className="h-3 w-3" />
                     Asignado
                   </label>
-                  <select
-                    value={assignee}
-                    onChange={(e) => setAssignee(e.target.value)}
-                    className={selectCls}
+                  <div
+                    className={cn(
+                      "flex items-center gap-2 rounded-xl border px-3 py-2 text-sm",
+                      dark ? "border-white/10 bg-white/5 text-white/60" : "border-gray-200 bg-gray-50 text-gray-500"
+                    )}
                   >
-                    {ASSIGNEES.map((a) => (
-                      <option key={a} value={a}>
-                        {a}
-                      </option>
-                    ))}
-                  </select>
+                    <span
+                      className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                      style={{ backgroundColor: t.primary }}
+                    >
+                      {userName.charAt(0).toUpperCase()}
+                    </span>
+                    <span>{userName}</span>
+                  </div>
                 </div>
 
                 {/* Due date */}

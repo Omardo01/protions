@@ -5,10 +5,15 @@ import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./admin-sidebar";
 import { AdminTopbar } from "./admin-topbar";
 import { AdminDashboardView } from "./admin-dashboard-view";
+import { AdminUsersView } from "./admin-users-view";
+import { AdminPaymentsView } from "./admin-payments-view";
+
+export type AdminView = "dashboard" | "users" | "payments";
 
 export function AdminShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeView, setActiveView] = useState<AdminView>("dashboard");
 
   return (
     <div className="flex h-screen overflow-hidden app-gradient-bg">
@@ -30,13 +35,16 @@ export function AdminShell() {
         <AdminSidebar
           collapsed={sidebarCollapsed}
           onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
+          activeView={activeView}
+          onViewChange={(view) => {
+            setActiveView(view);
+            setMobileMenuOpen(false);
+          }}
         />
       </div>
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <AdminTopbar
-          onMenuToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
-        />
+        <AdminTopbar onMenuToggle={() => setMobileMenuOpen(!mobileMenuOpen)} />
 
         <main className="flex-1 overflow-hidden">
           <div
@@ -48,7 +56,9 @@ export function AdminShell() {
               height: `${100 / 0.85}%`,
             }}
           >
-            <AdminDashboardView />
+            {activeView === "dashboard" && <AdminDashboardView />}
+            {activeView === "users"     && <AdminUsersView />}
+            {activeView === "payments"  && <AdminPaymentsView />}
           </div>
         </main>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -22,6 +22,7 @@ import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Layers, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { updateTaskColumn, syncTaskPositions } from "@/app/actions/projects";
 
 export function KanbanBoard({
   columns,
@@ -29,17 +30,22 @@ export function KanbanBoard({
   onTasksChange,
   onNewTask,
   onNewProject,
+  onTaskUpdate,
+  onTaskDelete,
 }: {
   columns: Column[];
   tasks: Task[];
   onTasksChange: (tasks: Task[]) => void;
   onNewTask?: (columnId: string) => void;
   onNewProject?: () => void;
+  onTaskUpdate: (taskId: string, data: Partial<Omit<Task, "id" | "columnId">>) => void;
+  onTaskDelete: (taskId: string) => void;
 }) {
   const { dark } = useDarkMode();
   const t = useTheme();
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const pendingColumnChange = useRef<{ taskId: string; columnId: string } | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -81,6 +87,9 @@ export function KanbanBoard({
 
     if (!activeCol || !overCol || activeCol === overCol) return;
 
+    // Rastrear el cambio de columna para persistirlo en handleDragEnd
+    pendingColumnChange.current = { taskId: activeId, columnId: overCol };
+
     onTasksChange(
       tasks.map((t) => (t.id === activeId ? { ...t, columnId: overCol } : t))
     );
@@ -89,10 +98,21 @@ export function KanbanBoard({
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     setActiveTask(null);
+
+    // Consumir el cambio de columna pendiente
+    const pending = pendingColumnChange.current;
+    pendingColumnChange.current = null;
+
     if (!over) return;
 
     const activeId = active.id as string;
     const overId = over.id as string;
+
+    // Si hubo cambio de columna, persistir en BD
+    if (pending) {
+      updateTaskColumn(pending.taskId, pending.columnId);
+      return;
+    }
 
     if (activeId === overId) return;
 
@@ -112,7 +132,13 @@ export function KanbanBoard({
 
     const reordered = arrayMove(colTasks, oldIdx, newIdx);
     const otherTasks = tasks.filter((t) => t.columnId !== activeCol);
-    onTasksChange([...otherTasks, ...reordered]);
+    const finalTasks = [...otherTasks, ...reordered];
+    onTasksChange(finalTasks);
+
+    // Persistir el nuevo orden en BD
+    syncTaskPositions(
+      finalTasks.map((t, i) => ({ id: t.id, columnId: t.columnId, position: i }))
+    );
   }
 
   const handleTaskClick = useCallback((task: Task) => {
@@ -212,6 +238,8 @@ export function KanbanBoard({
         columns={columns}
         onClose={() => setSelectedTask(null)}
         onColumnChange={handleColumnChange}
+        onTaskUpdate={onTaskUpdate}
+        onTaskDelete={onTaskDelete}
       />
     </>
   );

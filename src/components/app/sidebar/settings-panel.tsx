@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Moon, Sun, Monitor, Palette, X, Check, PlayCircle } from "lucide-react";
+import Link from "next/link";
+import { Moon, Sun, Monitor, Palette, X, Check, PlayCircle, ShieldCheck } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTheme, useSetTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import { contrastThemes } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-export function SettingsPanel({ onClose, collapsed, onOpenTutorial }: { onClose: () => void; collapsed?: boolean; onOpenTutorial?: () => void }) {
+export function SettingsPanel({ onClose, collapsed, onOpenTutorial, isAdmin = false }: { onClose: () => void; collapsed?: boolean; onOpenTutorial?: () => void; isAdmin?: boolean }) {
   const t = useTheme();
   const setTheme = useSetTheme();
   const { dark, set } = useDarkMode();
@@ -182,6 +183,26 @@ export function SettingsPanel({ onClose, collapsed, onOpenTutorial }: { onClose:
         <PlayCircle className="h-3.5 w-3.5" style={{ color: t.primary }} />
         Tutorial de la app
       </button>
+
+      {/* Admin panel button — solo visible para admins */}
+      {isAdmin && (
+        <>
+          <div className={cn("my-3 border-t", dark ? "border-white/8" : "border-gray-100")} />
+          <Link
+            href="/admin"
+            onClick={onClose}
+            className={cn(
+              "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-medium transition-all",
+              dark
+                ? "bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                : "bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700"
+            )}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Panel de administración
+          </Link>
+        </>
+      )}
     </motion.div>
   );
 }

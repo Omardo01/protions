@@ -10,16 +10,22 @@ import {
   ChevronsLeft,
   ChevronLeft,
   Shield,
+  CreditCard,
 } from "lucide-react";
 import { useTheme } from "@/components/theme/theme-provider";
 import { cn } from "@/lib/utils";
+import type { AdminView } from "./admin-shell";
 
 export function AdminSidebar({
   collapsed,
   onToggle,
+  activeView,
+  onViewChange,
 }: {
   collapsed: boolean;
   onToggle: () => void;
+  activeView: AdminView;
+  onViewChange: (view: AdminView) => void;
 }) {
   const t = useTheme();
 
@@ -71,10 +77,24 @@ export function AdminSidebar({
           <SidebarLink
             icon={BarChart3}
             label="Dashboard"
-            active
+            active={activeView === "dashboard"}
             accentColor={t.primary}
+            onClick={() => onViewChange("dashboard")}
           />
-          <SidebarLink icon={Users} label="Usuarios" />
+          <SidebarLink
+            icon={Users}
+            label="Usuarios"
+            active={activeView === "users"}
+            accentColor={t.primary}
+            onClick={() => onViewChange("users")}
+          />
+          <SidebarLink
+            icon={CreditCard}
+            label="Pagos"
+            active={activeView === "payments"}
+            accentColor={t.primary}
+            onClick={() => onViewChange("payments")}
+          />
           <SidebarLink icon={Settings} label="Configuración" />
         </div>
       )}

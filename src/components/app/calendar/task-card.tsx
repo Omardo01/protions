@@ -59,22 +59,14 @@ export function TaskCard({ task, columnMap }: { task: Task; columnMap: Record<st
         </div>
       </div>
 
-      {/* Footer: priority badge + assignee + date */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Footer: priority badge + date */}
+      <div className="flex items-center gap-2">
         <span
           className="rounded-full px-2 py-0.5 text-[10px] font-medium"
           style={{ backgroundColor: p.bg, color: p.color }}
         >
           {p.label}
         </span>
-        <div className="flex items-center gap-1.5">
-          <div className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold", dark ? "bg-white/10 text-white/50" : "bg-gray-100 text-gray-500")}>
-            {task.assignee[0]}
-          </div>
-          <span className={cn("text-[11px]", dark ? "text-white/50" : "text-gray-500")}>
-            {task.assignee}
-          </span>
-        </div>
         <span className={cn("ml-auto text-[11px]", dark ? "text-white/35" : "text-gray-400")}>
           {formatDateShort(task.dueDate)}
         </span>

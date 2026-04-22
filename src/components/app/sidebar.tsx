@@ -15,7 +15,9 @@ import {
   Clock,
   NotebookPen,
   Sparkles,
+  Star,
   ArrowUpRight,
+  PlayCircle,
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { useTheme } from "@/components/theme/theme-provider";
@@ -31,7 +33,9 @@ import { CollapsedIconBtn } from "./sidebar/collapsed-icon-btn";
 export function Sidebar({
   projects,
   activeProjectId,
+  defaultProjectId,
   onSelectProject,
+  onSetDefaultProject,
   collapsed,
   onToggle,
   activeView,
@@ -39,10 +43,13 @@ export function Sidebar({
   onNewProject,
   onGoHome,
   onOpenTutorial,
+  isAdmin = false,
 }: {
   projects: Project[];
   activeProjectId: string;
+  defaultProjectId?: string | null;
   onSelectProject: (id: string) => void;
+  onSetDefaultProject?: (id: string) => void;
   collapsed: boolean;
   onToggle: () => void;
   activeView?: ViewType;
@@ -50,6 +57,7 @@ export function Sidebar({
   onNewProject?: () => void;
   onGoHome?: () => void;
   onOpenTutorial?: () => void;
+  isAdmin?: boolean;
 }) {
   const t = useTheme();
   const { dark } = useDarkMode();
@@ -63,7 +71,15 @@ export function Sidebar({
       )
     : projects;
 
-  const taskCount = (p: Project) => p.tasks.filter((t) => t.columnId !== "done").length;
+  // Excluye tareas en la última columna (normalmente "Hecho"/"Done") por título
+  const taskCount = (p: Project) => {
+    const doneColIds = new Set(
+      p.columns
+        .filter((c) => /^(hecho|done|completed|terminado)$/i.test(c.title.trim()))
+        .map((c) => c.id)
+    );
+    return p.tasks.filter((t) => !doneColIds.has(t.columnId)).length;
+  };
 
   return (
     <aside
@@ -264,6 +280,7 @@ export function Sidebar({
         <div className="flex flex-col gap-1.5">
           {filtered.map((proj) => {
             const active = proj.id === activeProjectId;
+            const isDefault = proj.id === defaultProjectId;
             const count = taskCount(proj);
 
             if (collapsed) {
@@ -280,9 +297,14 @@ export function Sidebar({
                         : "bg-white/50 shadow-sm hover:bg-white hover:shadow-md"
                   )}
                   style={active ? { boxShadow: `0 4px 14px -3px ${t.primary}30` } : undefined}
-                  title={proj.name}
+                  title={`${proj.name}${isDefault ? " ⭐ Predeterminado" : ""}`}
                 >
                   <span className="text-sm">{proj.emoji}</span>
+                  {isDefault && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3 items-center justify-center">
+                      <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                    </span>
+                  )}
                   <span className={cn(
                     "pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-2xl px-3 py-1.5 text-xs font-medium opacity-0 shadow-lg transition-opacity group-hover/item:opacity-100",
                     dark ? "bg-white/10 text-white backdrop-blur" : "bg-gray-900 text-white"
@@ -294,69 +316,91 @@ export function Sidebar({
             }
 
             return (
-              <button
-                key={proj.id}
-                onClick={() => onSelectProject(proj.id)}
-                className={cn(
-                  "group/item flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left transition-all",
-                  active
-                    ? dark ? "bg-white/12 text-white" : "bg-white text-gray-900"
-                    : dark
-                      ? "text-white/60 hover:bg-white/8 hover:text-white"
-                      : "text-gray-600 hover:bg-white/80 hover:text-gray-900"
-                )}
-                style={
-                  active
-                    ? {
-                        boxShadow: dark
-                          ? `0 2px 8px -2px rgba(0,0,0,0.4), 0 4px 14px -3px ${t.primary}20`
-                          : `0 2px 8px -2px rgba(0,0,0,0.08), 0 4px 14px -3px ${t.primary}15`,
-                      }
-                    : undefined
-                }
-              >
-                <span
+              <div key={proj.id} className="group/item relative">
+                <button
+                  onClick={() => onSelectProject(proj.id)}
                   className={cn(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm shadow-sm transition-all",
-                    active ? "shadow-md" : dark ? "bg-white/8 group-hover/item:bg-white/15" : "bg-white group-hover/item:shadow-md"
+                    "flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left transition-all",
+                    active
+                      ? dark ? "bg-white/12 text-white" : "bg-white text-gray-900"
+                      : dark
+                        ? "text-white/60 hover:bg-white/8 hover:text-white"
+                        : "text-gray-600 hover:bg-white/80 hover:text-gray-900"
                   )}
                   style={
                     active
                       ? {
-                          backgroundColor: `${t.primary}18`,
-                          boxShadow: `0 2px 8px -2px ${t.primary}25`,
+                          boxShadow: dark
+                            ? `0 2px 8px -2px rgba(0,0,0,0.4), 0 4px 14px -3px ${t.primary}20`
+                            : `0 2px 8px -2px rgba(0,0,0,0.08), 0 4px 14px -3px ${t.primary}15`,
                         }
                       : undefined
                   }
                 >
-                  {proj.emoji}
-                </span>
-                <span className={cn("flex-1 truncate text-[13px]", active && "font-semibold")}>
-                  {proj.name}
-                </span>
-                {count > 0 && (
                   <span
                     className={cn(
-                      "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums",
-                      active
-                        ? "text-white"
-                        : dark
-                          ? "bg-white/10 text-white/50"
-                          : "bg-gray-200/70 text-gray-500 group-hover/item:bg-gray-200"
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm shadow-sm transition-all",
+                      active ? "shadow-md" : dark ? "bg-white/8 group-hover/item:bg-white/15" : "bg-white group-hover/item:shadow-md"
                     )}
                     style={
                       active
                         ? {
-                            backgroundColor: t.primary,
-                            boxShadow: `0 2px 6px -1px ${t.primary}50`,
+                            backgroundColor: `${t.primary}18`,
+                            boxShadow: `0 2px 8px -2px ${t.primary}25`,
                           }
                         : undefined
                     }
                   >
-                    {count}
+                    {proj.emoji}
                   </span>
-                )}
-              </button>
+                  <span className={cn("flex-1 truncate text-[13px]", active && "font-semibold")}>
+                    {proj.name}
+                  </span>
+                  {/* Default star indicator / toggle */}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSetDefaultProject?.(proj.id);
+                    }}
+                    className={cn(
+                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-all",
+                      isDefault
+                        ? "opacity-100"
+                        : "opacity-0 group-hover/item:opacity-100",
+                      !isDefault && (dark
+                        ? "text-white/30 hover:text-amber-400"
+                        : "text-gray-300 hover:text-amber-500")
+                    )}
+                    title={isDefault ? "Quitar como predeterminado" : "Fijar como predeterminado"}
+                  >
+                    <Star
+                      className={cn("h-3 w-3 transition-all", isDefault && "fill-amber-400 text-amber-400")}
+                    />
+                  </button>
+                  {count > 0 && (
+                    <span
+                      className={cn(
+                        "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums",
+                        active
+                          ? "text-white"
+                          : dark
+                            ? "bg-white/10 text-white/50"
+                            : "bg-gray-200/70 text-gray-500 group-hover/item:bg-gray-200"
+                      )}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: t.primary,
+                              boxShadow: `0 2px 6px -1px ${t.primary}50`,
+                            }
+                          : undefined
+                      }
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              </div>
             );
           })}
         </div>
@@ -386,53 +430,69 @@ export function Sidebar({
         </div>
       )}
 
-      {/* ── Future features banner ── */}
+      {/* ── Tutorial + Future features ── */}
       {!collapsed ? (
-        <div className="px-3 pb-2">
+        <div className="px-3 pb-2 flex flex-col gap-1">
+          {/* Tutorial button */}
+          <button
+            onClick={onOpenTutorial}
+            className={cn(
+              "flex w-full items-center gap-2.5 rounded-2xl px-3 py-2 text-[12px] font-medium transition-all hover:shadow-sm",
+              dark ? "text-white/50 hover:bg-white/8 hover:text-white/80" : "text-gray-500 hover:bg-white/80 hover:text-gray-700"
+            )}
+          >
+            <div className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-xl shadow-sm", dark ? "bg-white/8" : "bg-white")}>
+              <PlayCircle className="h-3.5 w-3.5" style={{ color: t.primary }} />
+            </div>
+            Tutorial de la app
+          </button>
+
+          {/* Funciones futuras — compact */}
           <Link
             href="/funcionalidades"
             className={cn(
-              "group/banner flex items-center gap-3 rounded-2xl border p-3 transition-all hover:shadow-md",
+              "group/banner flex items-center gap-2 rounded-2xl border px-3 py-2 transition-all hover:shadow-sm",
               dark
-                ? "border-amber-500/15 bg-amber-500/5 hover:border-amber-500/25 hover:bg-amber-500/10"
-                : "border-amber-200/80 bg-amber-50/60 hover:border-amber-300 hover:bg-amber-50"
+                ? "border-amber-500/12 bg-amber-500/5 hover:border-amber-500/20 hover:bg-amber-500/8"
+                : "border-amber-200/70 bg-amber-50/50 hover:border-amber-200 hover:bg-amber-50/80"
             )}
           >
-            <div
-              className={cn(
-                "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl",
-                dark ? "bg-amber-500/15" : "bg-amber-100"
-              )}
-            >
-              <Sparkles className={cn("h-3.5 w-3.5", dark ? "text-amber-400" : "text-amber-600")} />
+            <div className={cn(
+              "flex h-5 w-5 shrink-0 items-center justify-center rounded-lg",
+              dark ? "bg-amber-500/15" : "bg-amber-100"
+            )}>
+              <Sparkles className={cn("h-3 w-3", dark ? "text-amber-400" : "text-amber-600")} />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className={cn("text-[12px] font-semibold leading-tight", dark ? "text-amber-300" : "text-amber-700")}>
-                Funciones futuras
-              </p>
-              <p className={cn("mt-0.5 text-[10px] leading-tight", dark ? "text-amber-400/50" : "text-amber-600/60")}>
-                IA y control desde WhatsApp
-              </p>
-            </div>
+            <p className={cn("flex-1 text-[11px] font-medium", dark ? "text-amber-400/70" : "text-amber-700/80")}>
+              Funciones futuras
+            </p>
             <ArrowUpRight className={cn(
-              "h-3.5 w-3.5 shrink-0 transition-transform group-hover/banner:translate-x-0.5 group-hover/banner:-translate-y-0.5",
-              dark ? "text-amber-400/40" : "text-amber-500/50"
+              "h-3 w-3 shrink-0 transition-transform group-hover/banner:translate-x-0.5 group-hover/banner:-translate-y-0.5",
+              dark ? "text-amber-400/30" : "text-amber-500/40"
             )} />
           </Link>
         </div>
       ) : (
-        <div className="flex justify-center pb-2">
+        <div className="flex flex-col items-center gap-1.5 pb-2">
+          {/* Tutorial collapsed */}
+          <CollapsedIconBtn
+            icon={PlayCircle}
+            label="Tutorial"
+            active={false}
+            accentColor={t.primary}
+            dark={dark}
+            onClick={onOpenTutorial}
+          />
+          {/* Funciones futuras collapsed */}
           <Link
             href="/funcionalidades"
             className={cn(
-              "group/banner relative flex h-10 w-10 items-center justify-center rounded-2xl transition-all hover:shadow-md",
-              dark
-                ? "bg-amber-500/10 hover:bg-amber-500/20"
-                : "bg-amber-50 hover:bg-amber-100"
+              "group/banner relative flex h-8 w-8 items-center justify-center rounded-xl transition-all hover:shadow-sm",
+              dark ? "bg-amber-500/10 hover:bg-amber-500/18" : "bg-amber-50 hover:bg-amber-100"
             )}
             title="Funciones futuras"
           >
-            <Sparkles className={cn("h-4 w-4", dark ? "text-amber-400" : "text-amber-600")} />
+            <Sparkles className={cn("h-3.5 w-3.5", dark ? "text-amber-400" : "text-amber-600")} />
             <span className={cn(
               "pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-2xl px-3 py-1.5 text-xs font-medium opacity-0 shadow-lg transition-opacity group-hover/banner:opacity-100",
               dark ? "bg-white/10 text-white backdrop-blur" : "bg-gray-900 text-white"
@@ -452,7 +512,7 @@ export function Sidebar({
         {/* Settings panel popup */}
         <AnimatePresence>
           {settingsOpen && (
-            <SettingsPanel onClose={() => setSettingsOpen(false)} collapsed={collapsed} onOpenTutorial={onOpenTutorial} />
+            <SettingsPanel onClose={() => setSettingsOpen(false)} collapsed={collapsed} onOpenTutorial={onOpenTutorial} isAdmin={isAdmin} />
           )}
         </AnimatePresence>
 

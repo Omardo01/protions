@@ -46,54 +46,96 @@ export async function syncUser(userId: string): Promise<void> {
 
   const sql = db();
 
-  // Paso 1: si el usuario ya existe en nuestra tabla, no hacemos nada
-  try {
-    const [existing] = await sql`
-      SELECT id FROM users WHERE id = ${userId} LIMIT 1
-    `;
-    if (existing) return;
-  } catch {
-    // Si falla la lectura, intentamos el upsert de todas formas
-  }
-
-  // Paso 2: intentar obtener nombre/email desde neon_auth.users_sync
+  // Leer datos reales desde neon_auth.user (nombre, email, imagen, rol)
   let name = "Usuario";
   let email = `${userId}@neon.local`;
   let avatarUrl: string | null = null;
+  let role = "user";
 
   try {
-    const [neonUser] = await sql`
-      SELECT id, name, email, raw_json
+    const [authRow] = await sql`
+      SELECT name, email, image, role
       FROM neon_auth.users_sync
       WHERE id = ${userId}
       LIMIT 1
     `;
-
-    if (neonUser) {
-      name      = (neonUser.name as string)  || name;
-      email     = (neonUser.email as string) || email;
-      // raw_json contiene { picture, image, ... } según el proveedor OAuth
-      const raw = (neonUser.raw_json as Record<string, unknown>) ?? {};
-      avatarUrl = (raw.picture ?? raw.image ?? null) as string | null;
+    if (authRow) {
+      name      = (authRow.name  as string)  || name;
+      email     = (authRow.email as string)  || email;
+      avatarUrl = (authRow.image as string | null) ?? null;
+      role      = (authRow.role  as string)  || role;
     }
-  } catch (err) {
-    console.error("[syncUser] No se pudo leer neon_auth.users_sync:", err);
-    // Continuamos con los valores placeholder — es mejor tener el usuario
-    // en la tabla con datos vacíos que fallar el FK por completo.
+  } catch {
+    // neon_auth.users_sync no disponible — intentar con neon_auth.user
+    try {
+      const [authRow] = await sql`
+        SELECT name, email, image, role
+        FROM neon_auth.user
+        WHERE id = ${userId}
+        LIMIT 1
+      `;
+      if (authRow) {
+        name      = (authRow.name  as string)  || name;
+        email     = (authRow.email as string)  || email;
+        avatarUrl = (authRow.image as string | null) ?? null;
+        role      = (authRow.role  as string)  || role;
+      }
+    } catch {
+      // Sin acceso a neon_auth — usamos placeholders
+    }
   }
 
-  // Paso 3: insertar en nuestra tabla (ON CONFLICT DO NOTHING para ser seguro)
+  // Upsert en public.users sincronizando nombre, email, avatar y rol
   try {
     await sql`
-      INSERT INTO users (id, name, email, avatar_url)
-      VALUES (${userId}, ${name}, ${email}, ${avatarUrl})
+      INSERT INTO users (id, name, email, avatar_url, role)
+      VALUES (${userId}, ${name}, ${email}, ${avatarUrl}, ${role})
       ON CONFLICT (id) DO UPDATE SET
         name       = EXCLUDED.name,
         email      = EXCLUDED.email,
-        avatar_url = EXCLUDED.avatar_url
+        avatar_url = EXCLUDED.avatar_url,
+        role       = EXCLUDED.role
     `;
   } catch (err) {
     console.error("[syncUser] No se pudo insertar el usuario:", err);
+  }
+}
+
+// ── USUARIO ──────────────────────────────────────────────────────────────────
+
+export async function getUserName(userId: string): Promise<string> {
+  if (!userId || USE_MOCK) return "Usuario";
+
+  const sql = db();
+  try {
+    const [row] = await sql`SELECT name FROM users WHERE id = ${userId} LIMIT 1`;
+    return (row?.name as string) || "Usuario";
+  } catch {
+    return "Usuario";
+  }
+}
+
+export async function getUserRole(userId: string): Promise<string> {
+  if (!userId || USE_MOCK) return "user";
+
+  const sql = db();
+  try {
+    const [row] = await sql`SELECT role FROM users WHERE id = ${userId} LIMIT 1`;
+    return (row?.role as string) || "user";
+  } catch {
+    return "user";
+  }
+}
+
+export async function getDefaultProjectId(userId: string): Promise<string | null> {
+  if (!userId || USE_MOCK) return null;
+
+  const sql = db();
+  try {
+    const [row] = await sql`SELECT default_project_id FROM users WHERE id = ${userId} LIMIT 1`;
+    return (row?.default_project_id as string) || null;
+  } catch {
+    return null;
   }
 }
 
@@ -109,31 +151,37 @@ export async function getProjects(userId: string): Promise<Project[]> {
       p.name,
       p.emoji,
       COALESCE(
-        json_agg(
-          DISTINCT jsonb_build_object('id', c.id, 'title', c.title, 'color', c.color)
-          ORDER BY (jsonb_build_object('id', c.id, 'title', c.title, 'color', c.color))
-        ) FILTER (WHERE c.id IS NOT NULL),
+        (
+          SELECT json_agg(
+            jsonb_build_object('id', c.id, 'title', c.title, 'color', c.color)
+            ORDER BY c.position
+          )
+          FROM columns c
+          WHERE c.project_id = p.id
+        ),
         '[]'
       ) AS columns,
       COALESCE(
-        json_agg(
-          DISTINCT jsonb_build_object(
-            'id',          t.id,
-            'title',       t.title,
-            'description', t.description,
-            'priority',    t.priority,
-            'assignee',    t.assignee,
-            'dueDate',     to_char(t.due_date, 'YYYY-MM-DD'),
-            'columnId',    t.column_id
+        (
+          SELECT json_agg(
+            jsonb_build_object(
+              'id',          t.id,
+              'title',       t.title,
+              'description', t.description,
+              'priority',    t.priority,
+              'assignee',    t.assignee,
+              'dueDate',     to_char(t.due_date, 'YYYY-MM-DD'),
+              'columnId',    t.column_id
+            )
+            ORDER BY t.position NULLS LAST, t.created_at
           )
-        ) FILTER (WHERE t.id IS NOT NULL),
+          FROM tasks t
+          WHERE t.project_id = p.id
+        ),
         '[]'
       ) AS tasks
     FROM projects p
-    LEFT JOIN columns c ON c.project_id = p.id
-    LEFT JOIN tasks   t ON t.project_id = p.id
     WHERE p.user_id = ${userId}
-    GROUP BY p.id, p.name, p.emoji
     ORDER BY p.created_at
   `;
 

@@ -25,10 +25,12 @@ export function NoteEditor({
   note,
   onSave,
   onClose,
+  saving = false,
 }: {
   note: Partial<Note>;
   onSave: (n: Partial<Note>) => void;
   onClose: () => void;
+  saving?: boolean;
 }) {
   const t = useTheme();
   const { dark } = useDarkMode();
@@ -330,14 +332,14 @@ export function NoteEditor({
             {/* Save */}
             <button
               onClick={handleSave}
-              disabled={!title.trim()}
+              disabled={!title.trim() || saving}
               className="flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-all hover:shadow-md disabled:opacity-40"
               style={{
                 backgroundColor: t.primary,
                 boxShadow: `0 2px 8px -2px ${t.primary}40`,
               }}
             >
-              Guardar
+              {saving ? "Guardando…" : "Guardar"}
             </button>
           </div>
         </motion.div>

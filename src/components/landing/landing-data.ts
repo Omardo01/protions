@@ -4,7 +4,6 @@ import {
   CheckSquare,
   FolderOpen,
   Globe,
-  Users,
   LayoutDashboard,
   Headphones,
   TrendingUp,
@@ -77,12 +76,6 @@ export const moreFeatures = [
     title: "Multi-ámbito",
     description:
       "Cambia entre contextos académico, profesional y personal sin fricción.",
-  },
-  {
-    icon: Users,
-    title: "Colaboración en equipo",
-    description:
-      "Invita a tu equipo, comparte proyectos y trabaja en tiempo real.",
   },
 ];
 

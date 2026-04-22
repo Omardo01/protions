@@ -12,7 +12,10 @@ import {
   BookOpen,
   Clock,
   User,
+  Pencil,
+  Trash2,
 } from "lucide-react";
+import { ConfirmDialog } from "./confirm-dialog";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
@@ -50,13 +53,21 @@ const DAYS_SHORT_ES = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sa", "Do"];
 export function ScheduleView({
   schedule,
   onNewBlock,
+  onEditBlock,
+  onDeleteBlock,
+  onDeleteSubject,
 }: {
   schedule: ScheduleBlock[];
   onNewBlock?: () => void;
+  onEditBlock?: (block: ScheduleBlock) => void;
+  onDeleteBlock?: (id: string) => void;
+  onDeleteSubject?: (subject: string) => void;
 }) {
   const t = useTheme();
+  void t;
   const { dark } = useDarkMode();
   const [selectedDay, setSelectedDay] = useState<WeekDay | "all">("all");
+  const [confirmSubjectDelete, setConfirmSubjectDelete] = useState<string | null>(null);
 
   const hasSaturday = useMemo(
     () => schedule.some((b) => b.day === "sabado"),
@@ -102,6 +113,7 @@ export function ScheduleView({
   const totalClasses = schedule.length;
 
   return (
+    <>
     <div className="flex flex-col lg:flex-row lg:h-full">
       {/* ── Left Panel: Schedule by day ── */}
       <div className={cn(
@@ -212,6 +224,8 @@ export function ScheduleView({
                           key={block.id}
                           block={block}
                           dark={dark}
+                          onEdit={onEditBlock ? () => onEditBlock(block) : undefined}
+                          onDelete={onDeleteBlock ? () => onDeleteBlock(block.id) : undefined}
                         />
                       ))}
                     </div>
@@ -387,13 +401,19 @@ export function ScheduleView({
                       </span>
                     </div>
 
-                    {/* Menu button */}
-                    <button className={cn(
-                      "absolute bottom-3 right-3 flex h-5 w-5 items-center justify-center rounded-full opacity-0 transition-all group-hover:opacity-100",
-                      dark ? "text-white/25 hover:bg-white/10 hover:text-white/60" : "text-gray-300 hover:bg-white/60 hover:text-gray-500"
-                    )}>
-                      <MoreHorizontal className="h-3.5 w-3.5" />
-                    </button>
+                    {/* Delete button */}
+                    {onDeleteSubject && (
+                      <button
+                        onClick={() => setConfirmSubjectDelete(block.subject)}
+                        className={cn(
+                          "absolute bottom-3 right-3 flex h-5 w-5 items-center justify-center rounded-full opacity-0 transition-all group-hover:opacity-100",
+                          dark ? "text-white/25 hover:bg-red-500/20 hover:text-red-400" : "text-gray-300 hover:bg-red-50 hover:text-red-500"
+                        )}
+                        title="Eliminar todas las clases de esta materia"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
                   </motion.div>
                 );
               })}
@@ -402,6 +422,25 @@ export function ScheduleView({
         </div>
       </div>
     </div>
+
+    {/* Confirm delete all blocks for a subject */}
+    <ConfirmDialog
+      open={!!confirmSubjectDelete}
+      title="¿Eliminar materia?"
+      description={confirmSubjectDelete
+        ? `Se eliminarán todas las clases de "${confirmSubjectDelete}" de forma permanente.`
+        : undefined
+      }
+      confirmLabel="Eliminar materia"
+      onConfirm={() => {
+        if (confirmSubjectDelete) {
+          onDeleteSubject?.(confirmSubjectDelete);
+        }
+        setConfirmSubjectDelete(null);
+      }}
+      onCancel={() => setConfirmSubjectDelete(null)}
+    />
+    </>
   );
 }
 
@@ -409,76 +448,140 @@ export function ScheduleView({
    Schedule Card — Reference "Exam Calendar" style
    ═══════════════════════════════════════════════ */
 
-function ScheduleCard({ block, dark }: { block: ScheduleBlock; dark: boolean }) {
+function ScheduleCard({
+  block,
+  dark,
+  onEdit,
+  onDelete,
+}: {
+  block: ScheduleBlock;
+  dark: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
   const colorIdx = subjectColorIndex(block.subject);
   const cardColor = getCardColor(colorIdx);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const hasActions = !!(onEdit || onDelete);
 
   return (
-    <div
-      className="group flex w-full flex-col rounded-2xl p-3.5 transition-all hover:shadow-lg sm:w-auto sm:min-w-[220px] sm:max-w-[280px]"
-      style={{
-        backgroundColor: dark ? cardColor.darkBg : cardColor.bg,
-        border: `1.5px solid ${dark ? cardColor.darkBorder : cardColor.border}`,
-      }}
-    >
-      {/* Top row: Classroom badge + Subject + Time */}
-      <div className="mb-2.5 flex items-center gap-2.5">
-        <span
-          className="flex h-8 min-w-[36px] items-center justify-center rounded-xl px-2 text-[11px] font-bold text-white"
-          style={{ backgroundColor: cardColor.badge }}
-        >
-          {block.classroom || "—"}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className={cn("text-[13px] font-bold leading-tight truncate", dark ? "text-white/90" : "text-gray-900")}>
-            {block.subject}
-          </p>
-          <p className={cn("text-[11px]", dark ? "text-white/45" : "text-gray-500")}>
-            {block.startTime} - {block.endTime}
-          </p>
-        </div>
-      </div>
-
-      {/* Inner card — class details */}
-      <div className={cn(
-        "mb-2.5 rounded-xl px-3 py-2.5 shadow-sm",
-        dark ? "bg-white/6" : "bg-white/90"
-      )}>
-        <div className="flex items-start gap-2">
-          <BookOpen className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", dark ? "text-white/30" : "text-gray-400")} />
-          <div className="min-w-0">
-            <p className={cn("text-[12px] font-semibold leading-snug truncate", dark ? "text-white/80" : "text-gray-800")}>
+    <>
+      <div
+        className="group flex w-full flex-col rounded-2xl p-3.5 transition-all hover:shadow-lg sm:w-auto sm:min-w-[220px] sm:max-w-[280px]"
+        style={{
+          backgroundColor: dark ? cardColor.darkBg : cardColor.bg,
+          border: `1.5px solid ${dark ? cardColor.darkBorder : cardColor.border}`,
+        }}
+      >
+        {/* Top row: Classroom badge + Subject + Time */}
+        <div className="mb-2.5 flex items-center gap-2.5">
+          <span
+            className="flex h-8 min-w-[36px] items-center justify-center rounded-xl px-2 text-[11px] font-bold text-white"
+            style={{ backgroundColor: cardColor.badge }}
+          >
+            {block.classroom || "—"}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className={cn("text-[13px] font-bold leading-tight truncate", dark ? "text-white/90" : "text-gray-900")}>
               {block.subject}
             </p>
-            <p className={cn("mt-0.5 text-[10px] truncate", dark ? "text-white/35" : "text-gray-400")}>
-              {block.professor}
+            <p className={cn("text-[11px]", dark ? "text-white/45" : "text-gray-500")}>
+              {block.startTime} - {block.endTime}
             </p>
           </div>
         </div>
+
+        {/* Inner card — class details */}
+        <div className={cn(
+          "mb-2.5 rounded-xl px-3 py-2.5 shadow-sm",
+          dark ? "bg-white/6" : "bg-white/90"
+        )}>
+          <div className="flex items-start gap-2">
+            <BookOpen className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", dark ? "text-white/30" : "text-gray-400")} />
+            <div className="min-w-0">
+              <p className={cn("text-[12px] font-semibold leading-snug truncate", dark ? "text-white/80" : "text-gray-800")}>
+                {block.subject}
+              </p>
+              <p className={cn("mt-0.5 text-[10px] truncate", dark ? "text-white/35" : "text-gray-400")}>
+                {block.professor}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer: Status badges + menu */}
+        <div className="flex items-center gap-1.5">
+          <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600">
+            <CheckCircle2 className="h-3 w-3" />
+            Confirmado
+          </span>
+          {block.classroom && (
+            <span className={cn(
+              "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
+              dark ? "bg-white/8 text-white/50" : "bg-gray-100 text-gray-500"
+            )}>
+              <MapPin className="h-3 w-3" />
+              {block.classroom}
+            </span>
+          )}
+          {/* Actions menu */}
+          {hasActions && (
+            <div className="relative ml-auto" onClick={(e) => e.stopPropagation()}>
+              <button
+                onClick={() => setMenuOpen((v) => !v)}
+                className={cn(
+                  "flex h-6 w-6 items-center justify-center rounded-full opacity-0 transition-all group-hover:opacity-100",
+                  dark ? "text-white/25 hover:bg-white/10 hover:text-white/60" : "text-gray-300 hover:bg-white/60 hover:text-gray-500"
+                )}
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </button>
+              {menuOpen && (
+                <div className={cn(
+                  "absolute right-0 bottom-7 z-20 w-36 rounded-2xl border py-1 shadow-xl",
+                  dark ? "border-white/10 bg-[#1c1e28]" : "border-gray-100 bg-white"
+                )}>
+                  {onEdit && (
+                    <button
+                      onClick={() => { onEdit(); setMenuOpen(false); }}
+                      className={cn(
+                        "flex w-full items-center gap-2 px-3 py-2 text-[12px] transition-colors",
+                        dark ? "text-white/70 hover:bg-white/8" : "text-gray-600 hover:bg-gray-50"
+                      )}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Editar
+                    </button>
+                  )}
+                  {onDelete && (
+                    <>
+                      {onEdit && <div className={cn("my-1 border-t", dark ? "border-white/8" : "border-gray-100")} />}
+                      <button
+                        onClick={() => { setConfirmDeleteOpen(true); setMenuOpen(false); }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-[12px] text-red-500 transition-colors hover:bg-red-50/20"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Eliminar
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Footer: Status badges + menu */}
-      <div className="flex items-center gap-1.5">
-        <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-600">
-          <CheckCircle2 className="h-3 w-3" />
-          Confirmado
-        </span>
-        {block.classroom && (
-          <span className={cn(
-            "flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium",
-            dark ? "bg-white/8 text-white/50" : "bg-gray-100 text-gray-500"
-          )}>
-            <MapPin className="h-3 w-3" />
-            {block.classroom}
-          </span>
-        )}
-        <button className={cn(
-          "ml-auto flex h-6 w-6 items-center justify-center rounded-full opacity-0 transition-all group-hover:opacity-100",
-          dark ? "text-white/25 hover:bg-white/10 hover:text-white/60" : "text-gray-300 hover:bg-white/60 hover:text-gray-500"
-        )}>
-          <MoreHorizontal className="h-3.5 w-3.5" />
-        </button>
-      </div>
-    </div>
+      {/* Confirm delete */}
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="¿Eliminar clase?"
+        description={`La clase de "${block.subject}" del ${block.day} será eliminada.`}
+        confirmLabel="Eliminar"
+        onConfirm={() => { onDelete?.(); setConfirmDeleteOpen(false); }}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
+    </>
   );
 }

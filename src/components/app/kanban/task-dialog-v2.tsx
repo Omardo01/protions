@@ -1,41 +1,29 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import {
   X,
   Calendar,
-  User,
   Flag,
   AlignLeft,
-  Tag,
   ArrowRight,
-  GripHorizontal,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import type { Task, Column, Priority } from "@/lib/sample-data";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import { cn } from "@/lib/utils";
+import { updateTask, updateTaskColumn, deleteTask } from "@/app/actions/projects";
+import { ConfirmDialog } from "../confirm-dialog";
 
-const priorityConfig: Record<
-  Priority,
-  { label: string; bg: string; text: string; dot: string; darkBg: string; darkText: string }
-> = {
-  urgent: { label: "Urgente", bg: "bg-red-50", text: "text-red-600", dot: "bg-red-500", darkBg: "bg-red-500/15", darkText: "text-red-400" },
-  high: { label: "Alta", bg: "bg-orange-50", text: "text-orange-600", dot: "bg-orange-500", darkBg: "bg-orange-500/15", darkText: "text-orange-400" },
-  medium: { label: "Medio", bg: "bg-yellow-50", text: "text-yellow-600", dot: "bg-yellow-500", darkBg: "bg-yellow-500/15", darkText: "text-yellow-400" },
-  low: { label: "Baja", bg: "bg-gray-50", text: "text-gray-500", dot: "bg-gray-400", darkBg: "bg-white/5", darkText: "text-white/40" },
-};
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr + "T00:00:00");
-  return d.toLocaleDateString("es-ES", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
+const PRIORITY_OPTIONS: { value: Priority; label: string; dot: string }[] = [
+  { value: "urgent", label: "Urgente", dot: "bg-red-500" },
+  { value: "high",   label: "Alta",    dot: "bg-orange-500" },
+  { value: "medium", label: "Medio",   dot: "bg-yellow-500" },
+  { value: "low",    label: "Baja",    dot: "bg-gray-400" },
+];
 
 function daysUntil(dateStr: string) {
   const now = new Date();
@@ -54,16 +42,43 @@ export function TaskDialogV2({
   columns,
   onClose,
   onColumnChange,
+  onTaskUpdate,
+  onTaskDelete,
 }: {
   task: Task | null;
   column: Column | undefined;
   columns: Column[];
   onClose: () => void;
   onColumnChange: (taskId: string, columnId: string) => void;
+  onTaskUpdate: (taskId: string, data: Partial<Omit<Task, "id" | "columnId">>) => void;
+  onTaskDelete: (taskId: string) => void;
 }) {
   const t = useTheme();
   const { dark } = useDarkMode();
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Campos editables
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<Priority>("medium");
+  const [dueDate, setDueDate] = useState("");
+
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [error, setError] = useState("");
+
+  // Sincronizar estado local cuando cambia la tarea
+  useEffect(() => {
+    if (task) {
+      setTitle(task.title);
+      setDescription(task.description);
+      setPriority(task.priority);
+      setDueDate(task.dueDate ?? "");
+      setConfirmDeleteOpen(false);
+      setError("");
+    }
+  }, [task?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!task) return;
@@ -81,31 +96,75 @@ export function TaskDialogV2({
     [onClose]
   );
 
+  async function handleSave() {
+    if (!task || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await updateTask(task.id, {
+        title: title.trim() || task.title,
+        description: description.trim() || task.description,
+        priority,
+        dueDate,
+      });
+      onTaskUpdate(task.id, {
+        title: title.trim() || task.title,
+        description: description.trim() || task.description,
+        priority,
+        dueDate,
+      });
+      onClose();
+    } catch {
+      setError("No se pudo guardar. Intenta de nuevo.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!task || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteTask(task.id);
+      onTaskDelete(task.id);
+      setConfirmDeleteOpen(false);
+      onClose();
+    } catch {
+      setError("No se pudo eliminar la tarea.");
+      setDeleting(false);
+    }
+  }
+
+  async function handleColumnChange(taskId: string, columnId: string) {
+    onColumnChange(taskId, columnId);
+    await updateTaskColumn(taskId, columnId);
+  }
+
+  const inputCls = cn(
+    "w-full rounded-xl border px-3 py-2.5 text-sm outline-none transition-colors",
+    dark
+      ? "border-white/10 bg-white/5 text-white/90 placeholder:text-white/25 focus:border-white/20 focus:ring-2 focus:ring-white/5"
+      : "border-gray-200 bg-transparent text-gray-700 placeholder:text-gray-400 focus:border-gray-300 focus:ring-2 focus:ring-gray-100"
+  );
+
   const sharedContent = task ? (
     <>
       {/* Header */}
-      <div className="flex items-start gap-3 px-6 pt-5 pb-0">
-        <div className="min-w-0 flex-1">
-          <div className="mb-2 flex items-center gap-2">
-            <PriorityBadge priority={task.priority} dark={dark} />
-            {column && (
-              <span
-                className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-                style={{
-                  backgroundColor: column.color + "20",
-                  color: column.color,
-                }}
-              >
-                {column.title}
-              </span>
-            )}
-          </div>
-          <h2 className={cn("text-lg font-bold", dark ? "text-white" : "text-gray-900")}>{task.title}</h2>
+      <div className="flex items-center justify-between px-6 pt-5 pb-0">
+        <div className="flex items-center gap-2">
+          {column && (
+            <span
+              className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+              style={{ backgroundColor: column.color + "20", color: column.color }}
+            >
+              {column.title}
+            </span>
+          )}
         </div>
         <button
           onClick={onClose}
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-full transition-colors",
             dark ? "text-white/40 hover:bg-white/8 hover:text-white/70" : "text-gray-400 hover:bg-gray-50 hover:text-gray-600"
           )}
         >
@@ -113,65 +172,92 @@ export function TaskDialogV2({
         </button>
       </div>
 
-      {/* Content */}
-      <div className="px-6 pt-4 pb-6">
-        {/* Description */}
-        <div className="mb-5">
-          <div className={cn("mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider", dark ? "text-white/30" : "text-gray-400")}>
-            <AlignLeft className="h-3.5 w-3.5" />
+      {/* Form */}
+      <div className="px-6 pt-4 pb-6 space-y-4">
+
+        {/* Título */}
+        <div>
+          <label className={cn("mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider", dark ? "text-white/35" : "text-gray-400")}>
+            <AlignLeft className="h-3 w-3" />
+            Título
+          </label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+
+        {/* Descripción */}
+        <div>
+          <label className={cn("mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider", dark ? "text-white/35" : "text-gray-400")}>
+            <AlignLeft className="h-3 w-3" />
             Descripción
+          </label>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+            className={cn(inputCls, "resize-none")}
+          />
+        </div>
+
+        {/* Prioridad + Fecha */}
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={cn("mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider", dark ? "text-white/35" : "text-gray-400")}>
+              <Flag className="h-3 w-3" />
+              Prioridad
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {PRIORITY_OPTIONS.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => setPriority(p.value)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all",
+                    priority === p.value
+                      ? dark ? "bg-white/15 text-white shadow-sm" : "bg-gray-900 text-white shadow-sm"
+                      : dark
+                        ? "border border-white/10 text-white/50 hover:border-white/20 hover:bg-white/5"
+                        : "border border-gray-200 text-gray-500 hover:border-gray-300 hover:bg-gray-50"
+                  )}
+                >
+                  <span className={cn("h-1.5 w-1.5 rounded-full", p.dot)} />
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <p className={cn("text-sm leading-relaxed", dark ? "text-white/65" : "text-gray-600")}>
-            {task.description}
-          </p>
+
+          <div>
+            <label className={cn("mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider", dark ? "text-white/35" : "text-gray-400")}>
+              <Calendar className="h-3 w-3" />
+              Fecha límite
+              {dueDate && (
+                <span className={cn("ml-1 font-normal normal-case", daysUntil(dueDate).overdue ? "text-red-400" : dark ? "text-white/30" : "text-gray-400")}>
+                  · {daysUntil(dueDate).label}
+                </span>
+              )}
+            </label>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className={cn(
+                "w-full rounded-xl border px-3 py-2 text-sm outline-none transition-colors",
+                dark
+                  ? "border-white/10 bg-white/5 text-white/80 focus:border-white/20"
+                  : "border-gray-200 bg-transparent text-gray-700 focus:border-gray-300"
+              )}
+            />
+          </div>
         </div>
 
-        {/* Details grid */}
-        <div className="grid grid-cols-2 gap-3">
-          <DetailItem
-            icon={User}
-            label="Asignado"
-            dark={dark}
-            value={
-              <div className="flex items-center gap-2">
-                <div className={cn("flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold", dark ? "bg-white/10 text-white/50" : "bg-gray-100 text-gray-500")}>
-                  {task.assignee[0]}
-                </div>
-                <span className={cn(dark ? "text-white/80" : "")}>{task.assignee}</span>
-              </div>
-            }
-          />
-          <DetailItem
-            icon={Flag}
-            label="Prioridad"
-            dark={dark}
-            value={<PriorityBadge priority={task.priority} large dark={dark} />}
-          />
-          <DetailItem
-            icon={Calendar}
-            label="Fecha límite"
-            dark={dark}
-            value={
-              <div>
-                <span className={cn(dark ? "text-white/80" : "")}>{formatDate(task.dueDate)}</span>
-                <DueCountdown dateStr={task.dueDate} />
-              </div>
-            }
-          />
-          <DetailItem
-            icon={Tag}
-            label="ID"
-            dark={dark}
-            value={
-              <span className={cn("font-mono text-xs", dark ? "text-white/45" : "text-gray-500")}>
-                {task.id}
-              </span>
-            }
-          />
-        </div>
-
-        {/* Move to column */}
-        <div className={cn("mt-5 border-t pt-4", dark ? "border-white/8" : "border-gray-100")}>
+        {/* Mover a columna */}
+        <div className={cn("border-t pt-4", dark ? "border-white/8" : "border-gray-100")}>
           <div className={cn("mb-2.5 flex items-center gap-2 text-xs font-medium uppercase tracking-wider", dark ? "text-white/30" : "text-gray-400")}>
             <ArrowRight className="h-3.5 w-3.5" />
             Mover a
@@ -182,9 +268,7 @@ export function TaskDialogV2({
               return (
                 <button
                   key={col.id}
-                  onClick={() => {
-                    if (!isCurrent) onColumnChange(task.id, col.id);
-                  }}
+                  onClick={() => { if (!isCurrent) handleColumnChange(task.id, col.id); }}
                   disabled={isCurrent}
                   className={cn(
                     "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
@@ -195,19 +279,62 @@ export function TaskDialogV2({
                         : "border border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
                   )}
                 >
-                  <div
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: col.color }}
-                  />
+                  <div className="h-2 w-2 rounded-full" style={{ backgroundColor: col.color }} />
                   {col.title}
-                  {isCurrent && (
-                    <span className={cn("text-[10px]", dark ? "text-white/30" : "text-gray-400")}>
-                      (actual)
-                    </span>
-                  )}
+                  {isCurrent && <span className={cn("text-[10px]", dark ? "text-white/30" : "text-gray-400")}>(actual)</span>}
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {error && (
+          <p className="rounded-xl bg-red-500/10 px-3 py-2 text-xs font-medium text-red-500">{error}</p>
+        )}
+
+        {/* Acciones */}
+        <div className={cn("flex items-center justify-between border-t pt-4", dark ? "border-white/8" : "border-gray-100")}>
+          {/* Eliminar */}
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteOpen(true)}
+            disabled={deleting}
+            className={cn(
+              "flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors disabled:opacity-40",
+              dark
+                ? "text-white/40 hover:bg-red-500/15 hover:text-red-400"
+                : "text-gray-400 hover:bg-red-50 hover:text-red-500"
+            )}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Eliminar
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className={cn(
+                "rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40",
+                dark ? "text-white/60 hover:bg-white/8" : "text-gray-600 hover:bg-gray-100"
+              )}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving || !title.trim()}
+              className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white shadow-md transition-all hover:shadow-lg disabled:opacity-40"
+              style={{
+                backgroundColor: t.primary,
+                boxShadow: !saving && title.trim() ? `0 4px 14px -3px ${t.primary}50` : undefined,
+              }}
+            >
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {saving ? "Guardando..." : "Guardar"}
+            </button>
           </div>
         </div>
       </div>
@@ -215,6 +342,7 @@ export function TaskDialogV2({
   ) : null;
 
   return (
+    <>
     <AnimatePresence>
       {task && (
         <div className="fixed inset-0 z-50 md:flex md:items-center md:justify-center md:p-8">
@@ -240,10 +368,7 @@ export function TaskDialogV2({
               dark ? "border-white/10 bg-[#1c1e28]" : "border-gray-100 bg-white"
             )}
           >
-            <div
-              className="h-1 w-full"
-              style={{ backgroundColor: column?.color ?? t.primary }}
-            />
+            <div className="h-1 w-full" style={{ backgroundColor: column?.color ?? t.primary }} />
             {sharedContent}
           </motion.div>
 
@@ -258,89 +383,29 @@ export function TaskDialogV2({
             dragElastic={0.2}
             onDragEnd={handleDragEnd}
             className={cn(
-              "absolute inset-x-0 bottom-0 z-10 max-h-[85vh] overflow-y-auto rounded-t-3xl shadow-2xl md:hidden",
+              "absolute inset-x-0 bottom-0 z-10 max-h-[90vh] overflow-y-auto rounded-t-3xl shadow-2xl md:hidden",
               dark ? "bg-[#1c1e28]" : "bg-white"
             )}
           >
-            {/* Handle */}
             <div className={cn("sticky top-0 z-10 flex justify-center pb-1 pt-3", dark ? "bg-[#1c1e28]" : "bg-white")}>
               <div className={cn("h-1.5 w-10 rounded-full", dark ? "bg-white/20" : "bg-gray-300")} />
             </div>
-
-            {/* Color bar */}
-            <div
-              className="mx-6 mb-1 h-1 rounded-full"
-              style={{ backgroundColor: column?.color ?? t.primary }}
-            />
-
+            <div className="mx-6 mb-1 h-1 rounded-full" style={{ backgroundColor: column?.color ?? t.primary }} />
             {sharedContent}
-
-            {/* Bottom safe area */}
             <div className="h-[env(safe-area-inset-bottom,0px)]" />
           </motion.div>
         </div>
       )}
     </AnimatePresence>
-  );
-}
-
-function DetailItem({
-  icon: Icon,
-  label,
-  value,
-  dark,
-}: {
-  icon: typeof Calendar;
-  label: string;
-  value: React.ReactNode;
-  dark: boolean;
-}) {
-  return (
-    <div className={cn("rounded-xl px-3.5 py-3", dark ? "bg-white/5" : "bg-gray-50")}>
-      <div className={cn("mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider", dark ? "text-white/30" : "text-gray-400")}>
-        <Icon className="h-3 w-3" />
-        {label}
-      </div>
-      <div className={cn("text-sm", dark ? "text-white/75" : "text-gray-700")}>{value}</div>
-    </div>
-  );
-}
-
-function PriorityBadge({
-  priority,
-  large,
-  dark,
-}: {
-  priority: Priority;
-  large?: boolean;
-  dark: boolean;
-}) {
-  const p = priorityConfig[priority];
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-medium",
-        dark ? p.darkBg : p.bg,
-        dark ? p.darkText : p.text,
-        large ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]"
-      )}
-    >
-      <span className={cn("h-1.5 w-1.5 rounded-full", p.dot)} />
-      {p.label}
-    </span>
-  );
-}
-
-function DueCountdown({ dateStr }: { dateStr: string }) {
-  const { label, overdue } = daysUntil(dateStr);
-  return (
-    <span
-      className={cn(
-        "ml-2 text-[11px] font-medium",
-        overdue ? "text-red-500" : "text-gray-400"
-      )}
-    >
-      {label}
-    </span>
+    <ConfirmDialog
+      open={confirmDeleteOpen}
+      title="¿Eliminar tarea?"
+      description={title ? `"${title}" será eliminada de forma permanente.` : "Esta tarea será eliminada de forma permanente."}
+      confirmLabel="Eliminar tarea"
+      loading={deleting}
+      onConfirm={handleDelete}
+      onCancel={() => setConfirmDeleteOpen(false)}
+    />
+  </>
   );
 }

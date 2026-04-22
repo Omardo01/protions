@@ -368,7 +368,7 @@ function TemplateCard({
       whileHover={{ scale: 1.02, y: -2 }}
       whileTap={{ scale: 0.98 }}
       onClick={onSelect}
-      className="group relative flex flex-col rounded-2xl border border-transparent p-4 text-left transition-all hover:border-gray-200 hover:shadow-lg"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-transparent p-4 text-left transition-all hover:border-gray-200 hover:shadow-lg"
       style={{ backgroundColor: template.color }}
     >
       {/* Accent top bar */}

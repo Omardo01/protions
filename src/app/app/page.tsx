@@ -8,7 +8,7 @@
  * Cuando USE_MOCK = false, hace queries reales a Neon.
  */
 import { headers } from "next/headers";
-import { syncUser, getProjects, getEvents, getSchedule, getNotes } from "@/lib/db/queries";
+import { syncUser, getProjects, getEvents, getSchedule, getNotes, getUserName, getUserRole, getDefaultProjectId } from "@/lib/db/queries";
 import { AppShell } from "@/components/app/app-shell";
 
 export default async function AppPage() {
@@ -18,12 +18,15 @@ export default async function AppPage() {
   // Debe ejecutarse ANTES de las queries que dependen de la FK users.id.
   await syncUser(userId);
 
-  const [initialProjects, initialEvents, initialSchedule, initialNotes] =
+  const [initialProjects, initialEvents, initialSchedule, initialNotes, userName, userRole, defaultProjectId] =
     await Promise.all([
       getProjects(userId),
       getEvents(userId),
       getSchedule(userId),
       getNotes(userId),
+      getUserName(userId),
+      getUserRole(userId),
+      getDefaultProjectId(userId),
     ]);
 
   return (
@@ -32,6 +35,9 @@ export default async function AppPage() {
       initialEvents={initialEvents}
       initialSchedule={initialSchedule}
       initialNotes={initialNotes}
+      userName={userName}
+      isAdmin={userRole === "admin"}
+      defaultProjectId={defaultProjectId}
     />
   );
 }

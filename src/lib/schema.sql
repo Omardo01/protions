@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   avatar_url              TEXT,
   role                    TEXT NOT NULL DEFAULT 'user'
                           CHECK (role IN ('user', 'admin')),
+  default_project_id      TEXT REFERENCES projects(id) ON DELETE SET NULL,
   plan                    TEXT NOT NULL DEFAULT 'free'
                           CHECK (plan IN ('free', 'pro', 'team')),
   stripe_customer_id      TEXT,

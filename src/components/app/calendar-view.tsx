@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { ChevronLeft, ChevronRight, CalendarDays, Plus, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, Plus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { ConfirmDialog } from "./confirm-dialog";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import type { Task, Column, CalendarEvent } from "@/lib/sample-data";
@@ -23,16 +24,148 @@ import {
   type CalendarItem,
 } from "./calendar/calendar-helpers";
 
+/* ── Upcoming panel: compact event item with edit/delete menu ── */
+function UpcomingEventItem({
+  event,
+  i,
+  dark,
+  onEdit,
+  onDelete,
+}: {
+  event: CalendarEvent;
+  i: number;
+  dark: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const due = daysUntil(event.date);
+  const catConfig = EVENT_CATEGORIES[event.category];
+  const hasActions = !!(onEdit || onDelete);
+
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0, x: 6 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ delay: i * 0.05, duration: 0.2 }}
+        className="group rounded-2xl p-3.5 transition-all hover:shadow-md"
+        style={{
+          backgroundColor: `${event.color}12`,
+          border: `1.5px dashed ${event.color}40`,
+        }}
+      >
+        <div className="mb-2 flex items-center justify-between">
+          <span
+            className="flex h-6 min-w-[24px] items-center justify-center rounded-lg px-1.5 text-sm"
+            style={{ backgroundColor: `${event.color}20` }}
+          >
+            {catConfig.emoji}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
+                due.overdue ? "bg-red-50 text-red-500" : "bg-white/80 text-gray-500"
+              )}
+            >
+              {due.label}
+            </span>
+            {/* Actions menu */}
+            {hasActions && (
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
+                <button
+                  onClick={() => setMenuOpen((v) => !v)}
+                  className={cn(
+                    "flex h-5 w-5 items-center justify-center rounded-full opacity-0 transition-all group-hover:opacity-100",
+                    dark
+                      ? "text-white/30 hover:bg-white/10 hover:text-white/60"
+                      : "text-gray-300 hover:bg-black/5 hover:text-gray-500"
+                  )}
+                >
+                  <MoreHorizontal className="h-3 w-3" />
+                </button>
+                {menuOpen && (
+                  <div className={cn(
+                    "absolute right-0 top-6 z-20 w-36 rounded-2xl border py-1 shadow-xl",
+                    dark ? "border-white/10 bg-[#1c1e28]" : "border-gray-100 bg-white"
+                  )}>
+                    {onEdit && (
+                      <button
+                        onClick={() => { onEdit(); setMenuOpen(false); }}
+                        className={cn(
+                          "flex w-full items-center gap-2 px-3 py-2 text-[12px] transition-colors",
+                          dark ? "text-white/70 hover:bg-white/8" : "text-gray-600 hover:bg-gray-50"
+                        )}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Editar
+                      </button>
+                    )}
+                    {onDelete && (
+                      <>
+                        {onEdit && <div className={cn("my-1 border-t", dark ? "border-white/8" : "border-gray-100")} />}
+                        <button
+                          onClick={() => { setConfirmDeleteOpen(true); setMenuOpen(false); }}
+                          className="flex w-full items-center gap-2 px-3 py-2 text-[12px] text-red-500 transition-colors hover:bg-red-50/20"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Eliminar
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+        <p className={cn("mb-1 text-sm font-semibold", dark ? "text-white/90" : "text-gray-900")}>
+          {event.title}
+        </p>
+        <div className="flex items-center gap-2 text-[11px]">
+          <span className={cn(dark ? "text-white/40" : "text-gray-400")}>{formatDateShort(event.date)}</span>
+          {event.time && (
+            <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">
+              {event.time}
+            </span>
+          )}
+          <span
+            className="rounded-full px-1.5 py-0.5 text-[9px] font-medium"
+            style={{ backgroundColor: catConfig.bg, color: catConfig.color }}
+          >
+            {catConfig.label}
+          </span>
+        </div>
+      </motion.div>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="¿Eliminar evento?"
+        description={`"${event.title}" será eliminado de forma permanente.`}
+        confirmLabel="Eliminar"
+        onConfirm={() => { onDelete?.(); setConfirmDeleteOpen(false); }}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
+    </>
+  );
+}
+
 export function CalendarView({
   tasks,
   columns,
   events = [],
   onNewEvent,
+  onEditEvent,
+  onDeleteEvent,
 }: {
   tasks: Task[];
   columns: Column[];
   events?: CalendarEvent[];
   onNewEvent?: () => void;
+  onEditEvent?: (event: CalendarEvent) => void;
+  onDeleteEvent?: (id: string) => void;
 }) {
   const t = useTheme();
   const { dark } = useDarkMode();
@@ -251,6 +384,8 @@ export function CalendarView({
                         <EventCard
                           key={item.data.id}
                           event={item.data}
+                          onEdit={onEditEvent ? () => onEditEvent(item.data) : undefined}
+                          onDelete={onDeleteEvent ? () => onDeleteEvent(item.data.id) : undefined}
                         />
                       )
                     )}
@@ -431,7 +566,6 @@ export function CalendarView({
                       >
                         {p.label}
                       </span>
-                      <span className={cn("ml-auto", dark ? "text-white/45" : "text-gray-500")}>{task.assignee}</span>
                     </div>
                     <div className="mt-2 flex justify-end">
                       <button className="flex h-5 w-5 items-center justify-center rounded-full text-gray-300 opacity-0 transition-all hover:bg-white/60 hover:text-gray-500 group-hover:opacity-100">
@@ -441,58 +575,15 @@ export function CalendarView({
                   </motion.div>
                 );
               } else {
-                const event = item.data;
-                const due = daysUntil(event.date);
-                const catConfig = EVENT_CATEGORIES[event.category];
-
                 return (
-                  <motion.div
-                    key={event.id}
-                    initial={{ opacity: 0, x: 6 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.05, duration: 0.2 }}
-                    className="group rounded-2xl p-3.5 transition-all hover:shadow-md"
-                    style={{
-                      backgroundColor: `${event.color}12`,
-                      border: `1.5px dashed ${event.color}40`,
-                    }}
-                  >
-                    <div className="mb-2 flex items-center justify-between">
-                      <span
-                        className="flex h-6 min-w-[24px] items-center justify-center rounded-lg px-1.5 text-sm"
-                        style={{ backgroundColor: `${event.color}20` }}
-                      >
-                        {catConfig.emoji}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full px-2.5 py-0.5 text-[10px] font-semibold",
-                          due.overdue
-                            ? "bg-red-50 text-red-500"
-                            : "bg-white/80 text-gray-500"
-                        )}
-                      >
-                        {due.label}
-                      </span>
-                    </div>
-                    <p className={cn("mb-1 text-sm font-semibold", dark ? "text-white/90" : "text-gray-900")}>
-                      {event.title}
-                    </p>
-                    <div className="flex items-center gap-2 text-[11px]">
-                      <span className={cn(dark ? "text-white/40" : "text-gray-400")}>{formatDateShort(event.date)}</span>
-                      {event.time && (
-                        <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[9px] font-medium text-gray-500">
-                          {event.time}
-                        </span>
-                      )}
-                      <span
-                        className="rounded-full px-1.5 py-0.5 text-[9px] font-medium"
-                        style={{ backgroundColor: catConfig.bg, color: catConfig.color }}
-                      >
-                        {catConfig.label}
-                      </span>
-                    </div>
-                  </motion.div>
+                  <UpcomingEventItem
+                    key={item.data.id}
+                    event={item.data}
+                    i={i}
+                    dark={dark}
+                    onEdit={onEditEvent ? () => onEditEvent(item.data) : undefined}
+                    onDelete={onDeleteEvent ? () => onDeleteEvent(item.data.id) : undefined}
+                  />
                 );
               }
             })}

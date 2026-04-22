@@ -10,6 +10,7 @@ import {
   Download,
   Image as ImageIcon,
   Link2,
+  Trash2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
@@ -17,6 +18,7 @@ import type { Note } from "@/lib/sample-data";
 import { NOTE_CATEGORIES } from "@/lib/sample-data";
 import { cn } from "@/lib/utils";
 import { CATEGORY_ICONS, formatDate } from "./note-helpers";
+import { ConfirmDialog } from "../confirm-dialog";
 
 export function NoteCard({
   note,
@@ -33,6 +35,7 @@ export function NoteCard({
 }) {
   const { dark } = useDarkMode();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const catConfig = NOTE_CATEGORIES[note.category];
   const CatIcon   = CATEGORY_ICONS[note.category];
 
@@ -42,6 +45,7 @@ export function NoteCard({
   const firstImage = note.images?.[0];
 
   return (
+    <>
     <motion.div
       layout
       initial={{ opacity: 0, scale: 0.97 }}
@@ -126,10 +130,10 @@ export function NoteCard({
                   </button>
                   <div className={cn("my-1 border-t", dark ? "border-white/8" : "border-gray-100")} />
                   <button
-                    onClick={() => { onDelete(); setMenuOpen(false); }}
+                    onClick={() => { setConfirmDeleteOpen(true); setMenuOpen(false); }}
                     className="flex w-full items-center gap-2 px-3 py-2 text-[12px] text-red-500 transition-colors hover:bg-red-50/20"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" />
                     Eliminar
                   </button>
                 </div>
@@ -215,5 +219,15 @@ export function NoteCard({
         </div>
       </div>
     </motion.div>
+
+    <ConfirmDialog
+      open={confirmDeleteOpen}
+      title="¿Eliminar apunte?"
+      description={`"${note.title}" será eliminado de forma permanente.`}
+      confirmLabel="Eliminar"
+      onConfirm={() => { onDelete(); setConfirmDeleteOpen(false); }}
+      onCancel={() => setConfirmDeleteOpen(false)}
+    />
+    </>
   );
 }

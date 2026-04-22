@@ -1,11 +1,12 @@
 "use client";
 
+import React from "react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/theme/theme-provider";
 import { useDarkMode } from "@/components/theme/dark-mode-provider";
 import { motion } from "framer-motion";
 import { moreFeatures } from "./landing-data";
-import { Check, Clock, FileText, Link2, MessageSquare, Star } from "lucide-react";
+import { Check, Clock, FileText, Link2, Star } from "lucide-react";
 
 /* ── Shared helpers for mini-UI illustrations ── */
 
@@ -347,76 +348,6 @@ function IllustrationScope() {
   );
 }
 
-/* ── 6. Collaboration illustration ── */
-function IllustrationCollab() {
-  const { t, dark, panelBg, panelBorder, panelShadow, textP, textS } = useCardStyles();
-
-  const members = [
-    { name: "María A.", initials: "MA", color: t.primary, online: true },
-    { name: "Carlos R.", initials: "CR", color: "#8b5cf6", online: true },
-    { name: "Ana L.", initials: "AL", color: "#f59e0b", online: false },
-  ];
-
-  return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-      {/* Main team panel */}
-      <div
-        className="rounded-2xl p-4 w-[85%] max-w-[290px]"
-        style={{ background: panelBg, border: `1px solid ${panelBorder}`, boxShadow: panelShadow }}
-      >
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-semibold" style={{ color: textP }}>Equipo</span>
-          <span className="text-[8px] px-2 py-0.5 rounded-full font-medium" style={{ background: "#22c55e20", color: "#22c55e" }}>
-            2 en línea
-          </span>
-        </div>
-        <div className="flex flex-col gap-2">
-          {members.map(({ name, initials, color, online }) => (
-            <div
-              key={name}
-              className="flex items-center gap-2.5 p-2 rounded-lg"
-              style={{ background: dark ? "rgba(255,255,255,.03)" : "#f9fafb", border: `1px solid ${dark ? "rgba(255,255,255,.05)" : "#eef0f4"}` }}
-            >
-              <div className="relative shrink-0">
-                <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[8px] font-bold" style={{ background: color }}>
-                  {initials}
-                </div>
-                {online && (
-                  <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2" style={{ background: "#22c55e", borderColor: panelBg }} />
-                )}
-              </div>
-              <div className="flex-1">
-                <p className="text-[8px] font-medium" style={{ color: textP }}>{name}</p>
-                <p className="text-[7px]" style={{ color: textS }}>{online ? "Editando Dashboard" : "Hace 2h"}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Floating chat badge */}
-      <div
-        className="absolute rounded-xl px-3 py-2.5 flex items-center gap-2"
-        style={{
-          right: "3%",
-          bottom: "10%",
-          background: panelBg,
-          border: `1px solid ${panelBorder}`,
-          boxShadow: dark ? "0 12px 32px rgba(0,0,0,.5)" : "0 12px 32px rgba(0,0,0,.08)",
-        }}
-      >
-        <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: `${t.primary}20` }}>
-          <MessageSquare className="w-3 h-3" style={{ color: t.primary }} />
-        </div>
-        <div>
-          <p className="text-[8px] font-semibold" style={{ color: textP }}>3 mensajes</p>
-          <p className="text-[7px]" style={{ color: textS }}>Sin leer</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ── Illustration components map ── */
 const illustrations = [
   IllustrationKanban,
@@ -424,8 +355,87 @@ const illustrations = [
   IllustrationTasks,
   IllustrationResources,
   IllustrationScope,
-  IllustrationCollab,
 ];
+
+/* ── Shared card component ── */
+function FeatureCard({
+  title,
+  description,
+  index: i,
+  Illustration,
+  dark,
+  t,
+}: {
+  title: string;
+  description: string;
+  index: number;
+  Illustration: () => React.ReactElement;
+  dark: boolean;
+  t: ReturnType<typeof useTheme>;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{
+        duration: 0.6,
+        delay: i * 0.08,
+        ease: [0.25, 0.46, 0.45, 0.94],
+      }}
+      className="group flex flex-col rounded-[22px] overflow-hidden transition-all duration-300 cursor-default"
+      style={{
+        background: dark ? "rgba(255,255,255,0.025)" : "rgba(255,255,255,0.6)",
+        border: `1px solid ${dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)"}`,
+        boxShadow: dark
+          ? "0 1px 3px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.12)"
+          : "0 1px 3px rgba(0,0,0,0.03), 0 4px 20px rgba(0,0,0,0.02)",
+      }}
+    >
+      {/* Illustration area */}
+      <div
+        className="relative h-[220px] md:h-[240px]"
+        style={{
+          background: dark
+            ? `radial-gradient(ellipse at 50% 80%, ${t.primary}08 0%, transparent 60%)`
+            : `linear-gradient(180deg, #f6f8fc 0%, #f0f3fa 100%)`,
+        }}
+      >
+        <Illustration />
+      </div>
+
+      {/* Text content */}
+      <div className="px-6 md:px-7 pb-6 md:pb-7 pt-4 md:pt-5">
+        <div className="flex items-center gap-3 mb-2.5">
+          <span
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-[12px] font-bold text-white shrink-0"
+            style={{ background: t.primary }}
+          >
+            {i + 1}
+          </span>
+          <p
+            className={cn(
+              "text-[16px] md:text-[18px] font-semibold leading-normal",
+              dark ? "text-white" : "text-[#060b13]"
+            )}
+            style={{ fontFamily: "'Inter Display','Inter',sans-serif" }}
+          >
+            {title}
+          </p>
+        </div>
+        <p
+          className={cn(
+            "text-[13px] md:text-[14px] leading-[22px] pl-10",
+            dark ? "text-white/50" : "text-[#555]"
+          )}
+          style={{ fontFamily: "'Inter Display','Inter',sans-serif" }}
+        >
+          {description}
+        </p>
+      </div>
+    </motion.div>
+  );
+}
 
 /* ── Main section ──────────────────────────────────────────────────────────── */
 export function MoreFeatures() {
@@ -472,72 +482,39 @@ export function MoreFeatures() {
         </p>
       </motion.div>
 
-      {/* Cards grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-        {moreFeatures.map(({ title, description }, i) => {
+      {/* Cards grid — row 1: first 3 cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5 mb-4 md:mb-5">
+        {moreFeatures.slice(0, 3).map(({ title, description }, i) => {
           const Illustration = illustrations[i];
           return (
-            <motion.div
+            <FeatureCard
               key={title}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{
-                duration: 0.6,
-                delay: i * 0.08,
-                ease: [0.25, 0.46, 0.45, 0.94],
-              }}
-              className="group flex flex-col rounded-[22px] overflow-hidden transition-all duration-300 cursor-default"
-              style={{
-                background: dark ? "rgba(255,255,255,0.025)" : "rgba(255,255,255,0.6)",
-                border: `1px solid ${dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)"}`,
-                boxShadow: dark
-                  ? "0 1px 3px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.12)"
-                  : "0 1px 3px rgba(0,0,0,0.03), 0 4px 20px rgba(0,0,0,0.02)",
-              }}
-            >
-              {/* Illustration area */}
-              <div
-                className="relative h-[220px] md:h-[240px]"
-                style={{
-                  background: dark
-                    ? `radial-gradient(ellipse at 50% 80%, ${t.primary}08 0%, transparent 60%)`
-                    : `linear-gradient(180deg, #f6f8fc 0%, #f0f3fa 100%)`,
-                }}
-              >
-                <Illustration />
-              </div>
+              title={title}
+              description={description}
+              index={i}
+              Illustration={Illustration}
+              dark={dark}
+              t={t}
+            />
+          );
+        })}
+      </div>
 
-              {/* Text content */}
-              <div className="px-6 md:px-7 pb-6 md:pb-7 pt-4 md:pt-5">
-                <div className="flex items-center gap-3 mb-2.5">
-                  <span
-                    className="w-7 h-7 rounded-lg flex items-center justify-center text-[12px] font-bold text-white shrink-0"
-                    style={{ background: t.primary }}
-                  >
-                    {i + 1}
-                  </span>
-                  <p
-                    className={cn(
-                      "text-[16px] md:text-[18px] font-semibold leading-normal",
-                      dark ? "text-white" : "text-[#060b13]"
-                    )}
-                    style={{ fontFamily: "'Inter Display','Inter',sans-serif" }}
-                  >
-                    {title}
-                  </p>
-                </div>
-                <p
-                  className={cn(
-                    "text-[13px] md:text-[14px] leading-[22px] pl-10",
-                    dark ? "text-white/50" : "text-[#555]"
-                  )}
-                  style={{ fontFamily: "'Inter Display','Inter',sans-serif" }}
-                >
-                  {description}
-                </p>
-              </div>
-            </motion.div>
+      {/* Cards grid — row 2: last 2 cards centered */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 lg:w-2/3 lg:mx-auto">
+        {moreFeatures.slice(3).map(({ title, description }, idx) => {
+          const i = idx + 3;
+          const Illustration = illustrations[i];
+          return (
+            <FeatureCard
+              key={title}
+              title={title}
+              description={description}
+              index={i}
+              Illustration={Illustration}
+              dark={dark}
+              t={t}
+            />
           );
         })}
       </div>

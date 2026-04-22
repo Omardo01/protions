@@ -66,6 +66,18 @@ export async function deleteProject(projectId: string): Promise<void> {
   revalidatePath("/app");
 }
 
+export async function setDefaultProject(projectId: string | null): Promise<void> {
+  const userId = await getUserId();
+  if (!userId) return;
+  const sql = db();
+  await sql`
+    UPDATE users
+    SET default_project_id = ${projectId}
+    WHERE id = ${userId}
+  `;
+  revalidatePath("/app");
+}
+
 // ── TAREAS ───────────────────────────────────────────────────────────────────
 
 export async function createTask(
